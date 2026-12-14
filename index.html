@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Style-Clone Auto Video Studio v3.1 (TikTok 9:16)</title>
-  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
+  <title>Style-Clone Auto Video Studio v3.2 (TikTok 9:16)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js"></script>
   <style>
     :root {
       --bg: #080b10;
@@ -16,7 +16,6 @@
       --accent: #3b82f6;
       --accent-2: #8b5cf6;
       --tiktok: #fe2c55;
-      --tiktok-cyan: #25f4ee;
       --success: #10b981;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -108,7 +107,6 @@
     }
     .status-text { font-size: 13px; color: #e2e8f0; margin-top: 8px; font-weight: 500; }
 
-    /* KHUNG XEM TRƯỚC + LỚP PHỦ VÙNG AN TOÀN TIKTOK */
     .preview-stage {
       position: relative; width: 100%; max-width: 310px; margin: 0 auto 12px;
       border-radius: 12px; overflow: hidden; background: #000; display: none;
@@ -116,9 +114,7 @@
     }
     .preview-stage.landscape { max-width: 100%; }
     .preview-stage video { width: 100%; display: block; max-height: 520px; }
-    .safe-overlay {
-      position: absolute; inset: 0; pointer-events: none; display: none;
-    }
+    .safe-overlay { position: absolute; inset: 0; pointer-events: none; display: none; }
     .safe-overlay.active { display: block; }
     .safe-top {
       position: absolute; top: 0; left: 0; right: 0; height: 12%;
@@ -150,7 +146,7 @@
     .log-box {
       margin-top: 12px; background: #06080c; border: 1px solid var(--line);
       border-radius: 8px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px; color: #64748b; max-height: 120px; overflow-y: auto;
+      font-size: 11px; color: #64748b; max-height: 125px; overflow-y: auto;
     }
     .placeholder-box {
       border: 1px dashed var(--line); border-radius: 10px; padding: 42px 20px;
@@ -250,7 +246,6 @@
             </div>
           </div>
 
-          <!-- ĐỘ PHÂN GIẢI & CHẾ ĐỘ KHUNG HÌNH TIKTOK -->
           <div class="row-2">
             <div class="field">
               <label>Độ phân giải & Tỉ lệ khung hình</label>
@@ -308,7 +303,7 @@
         </div>
       </div>
 
-      <!-- CỘT PHẢI: THÀNH PHẨM & LƯỚI VÙNG AN TOÀN TIKTOK -->
+      <!-- CỘT PHẢI -->
       <div>
         <div class="card">
           <div class="section-title">
@@ -346,7 +341,6 @@
   </div>
 
   <script>
-    const { FFmpeg } = FFmpegWASM;
     let ffmpeg = null;
     let isLoaded = false;
     let logBuffer = [];
@@ -392,6 +386,21 @@
         summary: 'Nhịp kể chuyện vừa phải (~4.8s/cảnh), tông màu ấm điện ảnh và nhạc nền dịu.'
       }
     ];
+
+    function formatError(err) {
+      if (!err) return 'Không rõ nguyên nhân (Tiến trình xử lý bị ngắt)';
+      if (typeof err === 'string') return err;
+      if (err.message) return err.message;
+      if (err instanceof Event) {
+        return `Lỗi nạp Worker/WASM (${err.type}). Hãy nhấn Ctrl+F5 tải lại trang hoặc kiểm tra kết nối mạng.`;
+      }
+      try {
+        const s = JSON.stringify(err);
+        return s === '{}' ? String(err) : s;
+      } catch (_) {
+        return String(err);
+      }
+    }
 
     function toggleSafeZonePreview() {
       document.getElementById('safeOverlay').classList.toggle('active');
@@ -491,31 +500,53 @@
       document.getElementById('statusText').textContent = text;
     }
 
-    async function toBlobURL(url, mimeType) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Không tải được tài nguyên: ${url}`);
-      const buf = await res.arrayBuffer();
-      return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+    async function fetchBlobWithFallback(urls, mimeType) {
+      let lastErr = null;
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status} tại ${url}`);
+          const buf = await res.arrayBuffer();
+          return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw new Error(`Không tải được tệp lõi từ CDN: ${formatError(lastErr)}`);
     }
 
     async function ensureFFmpeg() {
       if (isLoaded) return;
-      setProgress(6, 'Đang nạp lõi FFmpeg.wasm (~31MB, chỉ tải 1 lần đầu)...');
-      appendLog('Đang khởi tạo FFmpeg.wasm...');
+      if (typeof window.FFmpegWASM === 'undefined') {
+        throw new Error('Không nạp được thư viện FFmpegWASM từ CDN. Hãy kiểm tra kết nối mạng và tải lại trang.');
+      }
 
+      setProgress(6, 'Đang tải lõi FFmpeg.wasm (~31MB, chỉ tải 1 lần đầu)...');
+      appendLog('Đang tải tài nguyên FFmpeg 0.12.6...');
+
+      const { FFmpeg } = window.FFmpegWASM;
       ffmpeg = new FFmpeg();
       ffmpeg.on('log', ({ message }) => {
         if (captureLogs) logBuffer.push(message);
         if (message.includes('frame=') || message.includes('Error')) appendLog(message);
       });
 
-      const baseFFmpeg = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
-      const baseCore = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+      const classWorkerURL = await fetchBlobWithFallback([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/814.ffmpeg.js',
+        'https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/umd/814.ffmpeg.js'
+      ], 'text/javascript');
 
-      const classWorkerURL = await toBlobURL(`${baseFFmpeg}/814.ffmpeg.js`, 'text/javascript');
-      const coreURL = await toBlobURL(`${baseCore}/ffmpeg-core.js`, 'text/javascript');
-      const wasmURL = await toBlobURL(`${baseCore}/ffmpeg-core.wasm`, 'application/wasm');
+      const coreURL = await fetchBlobWithFallback([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js'
+      ], 'text/javascript');
 
+      const wasmURL = await fetchBlobWithFallback([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
+        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+      ], 'application/wasm');
+
+      appendLog('Đang khởi chạy Worker FFmpeg...');
       await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
       isLoaded = true;
       appendLog('Đã nạp xong lõi FFmpeg.');
@@ -762,12 +793,32 @@
         setProgress(100, `Đã học xong phong cách "${customName}" và lưu vào trình duyệt!`);
         appendLog(`Đã tạo Style DNA: ${customName}`);
       } catch (err) {
+        const msg = formatError(err);
         console.error(err);
-        setProgress(0, 'Lỗi phân tích video mẫu: ' + err.message);
-        appendLog('LỖI: ' + err.message);
+        setProgress(0, 'Lỗi phân tích video mẫu: ' + msg);
+        appendLog('LỖI: ' + msg);
       } finally {
         learnBtn.disabled = false;
       }
+    }
+
+    function drawRoundedBox(ctx, x, y, w, h, r) {
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        return;
+      }
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
     }
 
     async function createTitleOverlayPNG(text, width, height, accentHex, isTikTokSafe) {
@@ -782,7 +833,6 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Chừa lề hai bên an toàn cho giao diện TikTok
       const maxTextW = isVertical && isTikTokSafe ? width * 0.74 : width * 0.82;
       const words = text.trim().split(/\s+/);
       const lines = [];
@@ -806,7 +856,6 @@
       const boxW = Math.min(width * 0.88, maxLineWidth + padX * 2);
       const boxH = lines.length * lineHeight + padY * 2;
       const boxX = (width - boxW) / 2;
-      // Đặt dưới thanh "Đang follow / Dành cho bạn" của TikTok (~15.5% từ trên xuống)
       const boxY = isVertical
         ? Math.round(height * (isTikTokSafe ? 0.155 : 0.12))
         : Math.round(height * 0.10);
@@ -817,15 +866,13 @@
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 6;
       ctx.fillStyle = 'rgba(12, 17, 29, 0.92)';
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+      drawRoundedBox(ctx, boxX, boxY, boxW, boxH, radius);
       ctx.fill();
       ctx.restore();
 
       ctx.strokeStyle = accentHex || '#fe2c55';
       ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.08));
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+      drawRoundedBox(ctx, boxX, boxY, boxW, boxH, radius);
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
@@ -839,13 +886,45 @@
       await ffmpeg.writeFile('title_overlay.png', bytes);
     }
 
+    // Tự tạo tệp âm thanh swoosh chuyển cảnh bằng JS thuần (không phụ thuộc filter lavfi)
     async function createBuiltInSfx() {
-      await ffmpeg.exec([
-        '-y', '-f', 'lavfi',
-        '-i', 'anoisesrc=d=0.22:c=pink:r=48000:a=0.35',
-        '-af', 'bandpass=f=880:width_type=h:w=550,afade=t=in:ss=0:d=0.06,afade=t=out:st=0.10:d=0.12',
-        '-ac', '2', 'sfx_ready.wav'
-      ]);
+      const sampleRate = 48000;
+      const durationSec = 0.22;
+      const numSamples = Math.floor(sampleRate * durationSec);
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      let phase = 0;
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / numSamples;
+        const env = Math.sin(Math.PI * t);
+        const freq = 260 + 680 * t;
+        phase += (2 * Math.PI * freq) / sampleRate;
+        const noise = (Math.random() * 2 - 1) * 0.22;
+        const sample = (Math.sin(phase) * 0.55 + noise) * env * 0.45;
+        const int16 = Math.max(-32768, Math.min(32767, Math.floor(sample * 32767)));
+        view.setInt16(44 + i * 2, int16, true);
+      }
+
+      await ffmpeg.writeFile('sfx_ready.wav', new Uint8Array(buffer));
     }
 
     function buildColorFilterFromStyle(style, boostColorSharp) {
@@ -1223,7 +1302,6 @@
           }
 
           if (boostTikTokSafe) {
-            // Đặt thanh tiến trình ngay trên vùng mô tả của TikTok (77.5% chiều cao) nếu là khung dọc
             const barY = isVertical ? Math.round(targetH * 0.775) : (targetH - 8);
             postFilters.push(`${vStream}[${barIdx}:v]overlay=x='-${targetW}+(${targetW}*(t/${totalDur.toFixed(3)}))':y=${barY}:shortest=1[v_b]`);
             vStream = '[v_b]';
@@ -1278,9 +1356,10 @@
         setProgress(100, `Hoàn tất xuất video ${targetW}×${targetH}!`);
         appendLog(`Xuất thành công file chuẩn ${targetW}x${targetH}.`);
       } catch (err) {
+        const msg = formatError(err);
         console.error(err);
-        setProgress(0, 'Lỗi xử lý: ' + err.message);
-        appendLog('LỖI: ' + err.message);
+        setProgress(0, 'Lỗi xử lý: ' + msg);
+        appendLog('LỖI: ' + msg);
       } finally {
         btn.disabled = false;
       }
