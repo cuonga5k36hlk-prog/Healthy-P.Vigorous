@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Style-Clone Auto Video Studio v3.2 (TikTok 9:16)</title>
+  <title>Style-Clone Auto Video Studio v3.3 (TikTok 9:16)</title>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js"></script>
   <style>
     :root {
@@ -515,14 +515,53 @@
       throw new Error(`Không tải được tệp lõi từ CDN: ${formatError(lastErr)}`);
     }
 
+    // Chuyển hướng mọi Worker FFmpeg sang Blob nội bộ cùng nguồn gốc (tránh lỗi CORS/Origin trên GitHub Pages)
+    function installSameOriginWorkerProxy(workerBlobURL) {
+      if (window.__ffmpegWorkerPatched) return;
+      const NativeWorker = window.Worker;
+      window.Worker = function(scriptURL, options) {
+        const urlStr = String(scriptURL);
+        if (urlStr.includes('814.ffmpeg.js') || urlStr.includes('ffmpeg')) {
+          return new NativeWorker(workerBlobURL, options);
+        }
+        return new NativeWorker(scriptURL, options);
+      };
+      window.Worker.prototype = NativeWorker.prototype;
+      window.__ffmpegWorkerPatched = true;
+    }
+
     async function ensureFFmpeg() {
       if (isLoaded) return;
+
       if (typeof window.FFmpegWASM === 'undefined') {
-        throw new Error('Không nạp được thư viện FFmpegWASM từ CDN. Hãy kiểm tra kết nối mạng và tải lại trang.');
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js';
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Không tải được thư viện điều khiển FFmpeg từ CDN.'));
+          document.head.appendChild(s);
+        });
       }
 
       setProgress(6, 'Đang tải lõi FFmpeg.wasm (~31MB, chỉ tải 1 lần đầu)...');
       appendLog('Đang tải tài nguyên FFmpeg 0.12.6...');
+
+      const classWorkerURL = await fetchBlobWithFallback([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/814.ffmpeg.js',
+        'https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/umd/814.ffmpeg.js'
+      ], 'application/javascript');
+
+      const coreURL = await fetchBlobWithFallback([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js'
+      ], 'application/javascript');
+
+      const wasmURL = await fetchBlobWithFallback([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
+        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+      ], 'application/wasm');
+
+      installSameOriginWorkerProxy(classWorkerURL);
 
       const { FFmpeg } = window.FFmpegWASM;
       ffmpeg = new FFmpeg();
@@ -531,22 +570,7 @@
         if (message.includes('frame=') || message.includes('Error')) appendLog(message);
       });
 
-      const classWorkerURL = await fetchBlobWithFallback([
-        'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/814.ffmpeg.js',
-        'https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/umd/814.ffmpeg.js'
-      ], 'text/javascript');
-
-      const coreURL = await fetchBlobWithFallback([
-        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
-        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js'
-      ], 'text/javascript');
-
-      const wasmURL = await fetchBlobWithFallback([
-        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
-        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
-      ], 'application/wasm');
-
-      appendLog('Đang khởi chạy Worker FFmpeg...');
+      appendLog('Đang khởi chạy Worker FFmpeg nội bộ...');
       await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
       isLoaded = true;
       appendLog('Đã nạp xong lõi FFmpeg.');
@@ -886,7 +910,6 @@
       await ffmpeg.writeFile('title_overlay.png', bytes);
     }
 
-    // Tự tạo tệp âm thanh swoosh chuyển cảnh bằng JS thuần (không phụ thuộc filter lavfi)
     async function createBuiltInSfx() {
       const sampleRate = 48000;
       const durationSec = 0.22;
@@ -903,8 +926,8 @@
       writeStr(8, 'WAVE');
       writeStr(12, 'fmt ');
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
       view.setUint32(24, sampleRate, true);
       view.setUint32(28, sampleRate * 2, true);
       view.setUint16(32, 2, true);
