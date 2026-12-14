@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Style-Clone Auto Video Studio v4.0 (Full AI & Batch Pro)</title>
+  <title>Style-Clone Auto Video Studio v4.1 (Balanced Pacing Pro)</title>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js"></script>
   <style>
     :root {
@@ -89,7 +89,6 @@
     .dna-stat span { display: block; font-size: 11px; color: var(--muted); }
     .dna-stat strong { font-size: 13px; color: #f8fafc; }
 
-    /* DANH SÁCH THẺ TỪ KHÓA B-ROLL */
     .broll-tag-list { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; max-height: 210px; overflow-y: auto; }
     .broll-tag-row {
       display: grid; grid-template-columns: 0.42fr 0.58fr; gap: 8px; align-items: center;
@@ -114,7 +113,6 @@
     }
     .status-text { font-size: 13px; color: #e2e8f0; margin-top: 8px; font-weight: 500; }
 
-    /* TAB BIẾN THỂ A/B & KHUNG XEM TRƯỚC TIKTOK */
     .variant-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
     .v-tab {
       padding: 6px 12px; border-radius: 7px; border: 1px solid #334155;
@@ -173,16 +171,19 @@
       align-items: center; justify-content: space-between; gap: 10px;
     }
     .api-bar-inputs { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+    .tip-banner {
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a; border-radius: 9px; padding: 9px 12px; font-size: 12px; margin-bottom: 14px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Style-Clone Video Studio <span class="badge-pro">PRO v4.0 • AI + BATCH</span></h1>
-      <span class="pill">Phụ đề động • Bám nét chủ thể • Khớp B-roll • Beat-Sync • Nhân bản Hook</span>
+      <h1>Style-Clone Video Studio <span class="badge-pro">PRO v4.1 • NHỊP CHUẨN</span></h1>
+      <span class="pill">Giữ nhịp thở A-roll • Rải đều B-roll • Không cắt cụt khung</span>
     </header>
 
-    <!-- THANH KẾT NỐI GEMINI API (DÙNG CHO PHỤ ĐỀ TỰ ĐỘNG, GẮN THẺ B-ROLL & STYLE AI) -->
     <div class="api-bar">
       <div style="font-size: 12px; color: #cbd5e1;">
         <strong>Gemini API Key</strong> <span style="color: var(--muted);">(Bật phụ đề động tiếng Việt, AI gắn thẻ B-roll & gợi ý Hook):</span>
@@ -206,11 +207,11 @@
           <div class="file-box">
             <label>Tải lên 1–3 Video Mẫu có phong cách bạn muốn bắt chước</label>
             <input type="file" id="refInput" accept="video/*" multiple />
-            <small>Đo nhịp cắt cảnh, khoảng nghỉ lời nói, tông màu, độ tương phản và bảng màu nhấn.</small>
+            <small>Đo nhịp cắt cảnh, khoảng nghỉ lời nói, tông màu và độ tương phản.</small>
           </div>
 
           <div class="row-2" style="margin-bottom: 10px;">
-            <input type="text" id="newStyleName" placeholder="Đặt tên phong cách (VD: TikTok Review nhanh)" />
+            <input type="text" id="newStyleName" placeholder="Đặt tên phong cách (VD: TikTok Review chuẩn)" />
             <button class="btn btn-learn" id="learnBtn" onclick="analyzeReferenceVideos()">Phân tích & Lưu Style</button>
           </div>
 
@@ -230,34 +231,37 @@
           </div>
         </div>
 
-        <!-- BƯỚC 2: NẠP VIDEO THÔ, KHO B-ROLL GẮN THẺ & HOOK BIẾN THỂ -->
+        <!-- BƯỚC 2: NẠP NGUYÊN LIỆU -->
         <div class="card">
           <div class="section-title">
             <span>2. Nguyên liệu & Khớp cảnh thông minh</span>
             <span class="step-tag">Smart Assets</span>
           </div>
 
+          <div class="tip-banner">
+            <strong>Lưu ý để video sạch đẹp:</strong> Video thô (A-roll) và B-roll nên là <strong>clip quay gốc chưa ghép chữ/banner</strong>. Nếu dùng video đã chia đôi khung hoặc có sẵn chữ hai bên, hãy giữ chế độ <em>"Giữ trọn khung gốc + Nền mờ"</em> bên dưới để không bị cắt cụt chữ.
+          </div>
+
           <div class="file-box">
             <label>Video thô cần edit (A-roll - Bắt buộc)</label>
             <input type="file" id="rawInput" accept="video/*" />
-            <small>Hỗ trợ tự động bám nét khuôn mặt/chủ thể khi cắt sang khung dọc 9:16.</small>
           </div>
 
           <div class="file-box">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <label style="margin:0;">Kho B-roll minh họa (Chọn nhiều clip)</label>
+              <label style="margin:0;">Kho B-roll minh họa (Chọn các clip cảnh sạch, không chữ)</label>
               <button type="button" class="btn btn-ai" id="aiTagBtn" onclick="autoTagBrollsWithAI()" style="display:none;">
                 AI Tự gắn thẻ B-roll
               </button>
             </div>
             <input type="file" id="brollInput" accept="video/*" multiple />
-            <small id="brollCountInfo">Gắn từ khóa cho từng clip bên dưới để hệ thống tự chèn đúng ngữ nghĩa câu nói.</small>
+            <small id="brollCountInfo">Hệ thống tự rải đều B-roll suốt video và luôn giữ nhân vật chính xuất hiện tối thiểu 2.8 giây giữa các cảnh.</small>
             <div class="broll-tag-list" id="brollTagList"></div>
           </div>
 
           <div class="row-3">
             <div class="file-box">
-              <label>Clip Hook đầu (Chọn 1 hoặc nhiều)</label>
+              <label>Clip Hook đầu (1 hoặc nhiều)</label>
               <input type="file" id="hookInput" accept="video/*" multiple />
               <small id="hookMultiInfo">Hỗ trợ nhiều clip để nhân bản A/B.</small>
             </div>
@@ -272,10 +276,10 @@
           </div>
         </div>
 
-        <!-- BƯỚC 3: CẤU HÌNH NÂNG CAO & NHÂN BẢN HÀNG LOẠT -->
+        <!-- BƯỚC 3: CẤU HÌNH TIKTOK 9:16 -->
         <div class="card">
           <div class="section-title">
-            <span>3. Cấu hình TikTok 9:16 & Nhân bản Hook A/B</span>
+            <span>3. Cấu hình TikTok 9:16 & Nhịp dựng</span>
             <span class="step-tag">Auto Engine</span>
           </div>
 
@@ -293,9 +297,9 @@
             <div class="field">
               <label>Xử lý khung hình 9:16</label>
               <select id="fitModeSelect">
-                <option value="smart_crop" selected>Bám nét chủ thể (Smart Auto-Reframe)</option>
+                <option value="blur_bg" selected>Giữ trọn khung gốc + Nền mờ (An toàn chữ)</option>
+                <option value="smart_crop">Bám nét chủ thể (Chỉ dùng cho video quay dọc/1 người)</option>
                 <option value="center_crop">Cắt chính giữa cố định (Center Crop)</option>
-                <option value="blur_bg">Giữ trọn khung gốc + Nền mờ TikTok</option>
               </select>
             </div>
             <div class="field">
@@ -304,29 +308,35 @@
                 <option value="fade" selected>Mờ mượt (Fade 0.28s)</option>
                 <option value="wipeleft">Lướt ngang (Wipe Left)</option>
                 <option value="slideup">Trượt lên (Slide Up)</option>
-                <option value="zoomin">Phóng mượt (Zoom In)</option>
                 <option value="none">Cắt thẳng (Hard Cut)</option>
               </select>
             </div>
           </div>
 
+          <div class="row-2">
+            <div class="field">
+              <label>Khoảng thở tối thiểu cho nhân vật chính (giây)</label>
+              <input type="number" id="minArollGap" value="3.0" step="0.2" min="2.0" max="6.0" />
+            </div>
+            <div class="field">
+              <label>Thời lượng mỗi cảnh B-roll (giây)</label>
+              <input type="number" id="customBrollDur" value="2.0" step="0.2" min="1.2" max="4.0" />
+            </div>
+          </div>
+
           <div class="field">
             <label>Danh sách tiêu đề Hook 3.5s đầu (Mỗi dòng = 1 biến thể video xuất ra, tối đa 5 dòng)</label>
-            <textarea id="hookTitleText" placeholder="Dòng 1: Bí quyết làm sạch cực nhanh chỉ sau 30 giây...&#10;Dòng 2: Đừng mua nếu bạn chưa biết mẹo này...&#10;(Để trống để AI tự gợi ý nếu đã nhập Gemini API Key)"></textarea>
+            <textarea id="hookTitleText" placeholder="Dòng 1: Bí quyết làm sạch cực nhanh chỉ sau 30 giây...&#10;Dòng 2: Đừng mua nếu bạn chưa biết mẹo này...&#10;(Để trống nếu video gốc đã có sẵn chữ tiêu đề)"></textarea>
           </div>
 
           <div class="toggles">
             <label class="toggle-item">
-              <input type="checkbox" id="boostAutoCaption" checked />
-              <span>Tự động tạo phụ đề động tiếng Việt (cần Gemini Key)</span>
+              <input type="checkbox" id="boostAutoCaption" />
+              <span>Tự tạo phụ đề động (Tắt nếu video gốc đã có chữ)</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="boostBeatSync" checked />
               <span>Khớp nhịp B-roll theo Beat nhạc nền & SFX</span>
-            </label>
-            <label class="toggle-item">
-              <input type="checkbox" id="boostTighterCut" checked />
-              <span>Siết nhịp cắt gọn hơn bản gốc (+12%)</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="boostVoiceStudio" checked />
@@ -337,8 +347,12 @@
               <span>Khớp tông màu mẫu + Tăng nét vi mô</span>
             </label>
             <label class="toggle-item">
-              <input type="checkbox" id="boostTikTokSafe" checked />
-              <span>Thanh giữ chân vùng an toàn TikTok</span>
+              <input type="checkbox" id="boostZoomBreath" />
+              <span>Zoom nhẹ 1.05x tạo nhịp (Chỉ bật cho video quay thô)</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="boostBottomBar" checked />
+              <span>Thanh tiến trình sát mép dưới (Không che chữ)</span>
             </label>
           </div>
 
@@ -355,7 +369,7 @@
         </div>
       </div>
 
-      <!-- CỘT PHẢI: XEM TRƯỚC BIẾN THỂ & KỊCH BẢN JSON -->
+      <!-- CỘT PHẢI -->
       <div>
         <div class="card">
           <div class="section-title">
@@ -369,12 +383,12 @@
           <div id="variantMeta" style="font-size: 12px; color: #93c5fd; margin-bottom: 10px;"></div>
 
           <div class="placeholder-box" id="emptyPreview">
-            Các biến thể video thành phẩm (đã cắt im lặng, bám nét chủ thể, đắp B-roll khớp nghĩa, chèn phụ đề động và nhạc nền) sẽ hiển thị tại đây.
+            Các biến thể video thành phẩm sẽ hiển thị tại đây. Lưới vùng an toàn TikTok mặc định tắt để không che tầm nhìn, bạn có thể bấm nút góc trên để bật kiểm tra.
           </div>
 
           <div class="preview-stage" id="previewStage">
             <video id="previewVideo" controls playsinline></video>
-            <div class="safe-overlay active" id="safeOverlay">
+            <div class="safe-overlay" id="safeOverlay">
               <div class="safe-top">Vùng thanh tìm kiếm / Following TikTok</div>
               <div class="safe-right">Nút Tim / Bình luận</div>
               <div class="safe-bottom">Vùng tên kênh, mô tả & nhạc nền TikTok</div>
@@ -413,43 +427,43 @@
     ];
     const LOW_MEM_AAC = ['-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '128k'];
 
-    const STORAGE_STYLES_KEY = 'auto_studio_style_profiles_v1';
+    const STORAGE_STYLES_KEY = 'auto_studio_style_profiles_v2';
     const STORAGE_API_KEY = 'auto_studio_gemini_key';
 
     const DEFAULT_STYLES = [
       {
-        id: 'default_fast_tiktok',
-        name: 'Mẫu chuẩn: Nhịp nhanh TikTok / Reels',
-        cutIntervalSec: 3.4,
+        id: 'default_balanced_tiktok',
+        name: 'Mẫu chuẩn: Nhịp cân đối TikTok / Reels',
+        cutIntervalSec: 4.6,
         brollDurationSec: 2.0,
-        speedMultiplier: 1.08,
-        zoomFactor: 1.09,
-        silenceDb: -34,
-        minSilenceSec: 0.38,
-        contrast: 1.08,
-        saturation: 1.20,
-        brightness: 0.02,
+        speedMultiplier: 1.04,
+        zoomFactor: 1.05,
+        silenceDb: -36,
+        minSilenceSec: 0.45,
+        contrast: 1.06,
+        saturation: 1.15,
+        brightness: 0.01,
         warmthShift: 0.02,
         accentHex: '#fe2c55',
-        bgmVolume: 0.24,
-        summary: 'Cắt dứt khoát mỗi ~3.4s, đẩy tốc độ 1.08x, màu tươi sáng và zoom nhịp mạnh.'
+        bgmVolume: 0.22,
+        summary: 'Nhịp cắt tự nhiên 4.6s/cảnh, giữ lời thoại rõ ràng, màu tươi sáng và tăng nét nhẹ.'
       },
       {
         id: 'default_story_warm',
-        name: 'Mẫu chuẩn: Kể chuyện / Chia sẻ sâu',
-        cutIntervalSec: 4.8,
-        brollDurationSec: 2.6,
-        speedMultiplier: 1.04,
-        zoomFactor: 1.06,
-        silenceDb: -36,
-        minSilenceSec: 0.48,
-        contrast: 1.06,
-        saturation: 1.12,
+        name: 'Mẫu chuẩn: Kể chuyện / Tư vấn dịch vụ',
+        cutIntervalSec: 5.5,
+        brollDurationSec: 2.4,
+        speedMultiplier: 1.02,
+        zoomFactor: 1.04,
+        silenceDb: -38,
+        minSilenceSec: 0.52,
+        contrast: 1.05,
+        saturation: 1.10,
         brightness: 0.01,
-        warmthShift: 0.04,
+        warmthShift: 0.03,
         accentHex: '#f59e0b',
-        bgmVolume: 0.28,
-        summary: 'Nhịp kể chuyện vừa phải (~4.8s/cảnh), tông màu ấm điện ảnh và nhạc nền dịu.'
+        bgmVolume: 0.25,
+        summary: 'Nhịp kể chuyện chắc chắn (~5.5s/cảnh), tông ấm dịu và nhạc nền êm.'
       }
     ];
 
@@ -570,7 +584,6 @@
       refreshStyleDropdown(filtered[0].id);
     }
 
-    // Giao diện gắn thẻ từ khóa cho từng clip B-roll được tải lên
     document.getElementById('brollInput').addEventListener('change', (e) => {
       const files = Array.from(e.target.files);
       const listEl = document.getElementById('brollTagList');
@@ -578,7 +591,7 @@
       listEl.innerHTML = '';
 
       if (files.length === 0) {
-        document.getElementById('brollCountInfo').textContent = 'Gắn từ khóa cho từng clip bên dưới để hệ thống tự chèn đúng ngữ nghĩa câu nói.';
+        document.getElementById('brollCountInfo').textContent = 'Hệ thống tự rải đều B-roll suốt video và luôn giữ nhân vật chính xuất hiện tối thiểu 2.8 giây giữa các cảnh.';
         aiBtn.style.display = 'none';
         return;
       }
@@ -719,7 +732,6 @@
       return { duration, hasAudio };
     }
 
-    // Lấy 1 khung hình đại diện của video bằng HTML5 Video + Canvas
     async function captureSingleFrameBase64(videoFile, ratio = 0.4) {
       return new Promise((resolve) => {
         const url = URL.createObjectURL(videoFile);
@@ -746,7 +758,6 @@
       });
     }
 
-    // AI tự nhận diện nội dung các clip B-roll để gắn từ khóa tiếng Việt
     async function autoTagBrollsWithAI() {
       const apiKey = getApiKey();
       if (!apiKey) {
@@ -795,7 +806,6 @@
       }
     }
 
-    // 1. Bám nét chủ thể thông minh (Smart Auto-Reframe) đo tọa độ X trung bình của người nói
     async function detectSubjectCenterX(videoFile) {
       return new Promise((resolve) => {
         const url = URL.createObjectURL(videoFile);
@@ -832,7 +842,6 @@
                 const max = Math.max(r, g, b);
                 const min = Math.min(r, g, b);
 
-                // Nhận diện vùng da người / chủ thể nổi bật ở nửa trên-giữa khung hình
                 const isSkin = (r > 0.32 && g > 0.18 && b > 0.12 && r > g && r > b && (max - min) > 0.06);
                 const topBias = y < c.height * 0.65 ? 1.4 : 0.7;
                 const weight = isSkin ? 4.0 * topBias : (max - min) * 0.4;
@@ -856,7 +865,6 @@
       });
     }
 
-    // 2. Phân tích nhịp trống nhạc nền (Beat Detection via Web Audio API)
     async function detectAudioBeats(audioFile) {
       try {
         const arrayBuf = await audioFile.arrayBuffer();
@@ -882,7 +890,7 @@
           if (energies[i].energy > avgE * 1.32 &&
               energies[i].energy >= energies[i - 1].energy &&
               energies[i].energy >= energies[i + 1].energy) {
-            if (beats.length === 0 || energies[i].time - beats[beats.length - 1] >= 1.2) {
+            if (beats.length === 0 || energies[i].time - beats[beats.length - 1] >= 1.5) {
               beats.push(Number(energies[i].time.toFixed(2)));
             }
           }
@@ -893,7 +901,6 @@
       }
     }
 
-    // 3. Bóc băng & tạo phụ đề động tiếng Việt + gợi ý Hook bằng Gemini Audio
     async function transcribeSpeechWithGemini(apiKey, audioVirtualName, bodyDuration) {
       try {
         const mp3Bytes = await ffmpeg.readFile(audioVirtualName);
@@ -943,7 +950,6 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       }
     }
 
-    // Vẽ dải ảnh PNG phụ đề động gọn nhẹ (chỉ cao 16% màn hình để tiết kiệm RAM WASM)
     async function createCaptionStripPNG(captionObj, width, stripH, accentHex, index) {
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -958,7 +964,6 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       const highlightNorm = normalizeViText(captionObj.highlight || '');
       const spaceW = ctx.measureText(' ').width;
 
-      // Chia tối đa 2 dòng ngắn gọn
       const lines = [];
       let cur = [];
       let curW = 0;
@@ -986,7 +991,6 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         const pillPadX = Math.round(fontSize * 0.55);
         const pillPadY = Math.round(fontSize * 0.22);
 
-        // Nền tối bo góc sau chữ giúp đọc rõ trên mọi cảnh quay
         ctx.fillStyle = 'rgba(8, 12, 20, 0.78)';
         drawRoundedBox(
           ctx,
@@ -1062,9 +1066,9 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           const avgSat = totalSat / count;
           const avgLum = totalLum / count;
 
-          const warmth = Number(Math.max(-0.05, Math.min(0.06, (avgR - avgB) * 0.25)).toFixed(3));
-          const targetSat = Number(Math.max(1.06, Math.min(1.26, 1.05 + avgSat * 0.35)).toFixed(2));
-          const targetBright = avgLum < 0.42 ? 0.03 : 0.01;
+          const warmth = Number(Math.max(-0.04, Math.min(0.05, (avgR - avgB) * 0.22)).toFixed(3));
+          const targetSat = Number(Math.max(1.05, Math.min(1.22, 1.04 + avgSat * 0.30)).toFixed(2));
+          const targetBright = avgLum < 0.42 ? 0.02 : 0.01;
           const accentHex = warmth > 0.015 ? '#f59e0b' : (avgSat > 0.35 ? '#fe2c55' : '#3b82f6');
 
           resolve({ warmthShift: warmth, saturation: targetSat, brightness: targetBright, accentHex, base64Frames });
@@ -1072,7 +1076,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
 
         vid.onerror = () => {
           URL.revokeObjectURL(url);
-          resolve({ warmthShift: 0.02, saturation: 1.16, brightness: 0.02, accentHex: '#fe2c55', base64Frames: [] });
+          resolve({ warmthShift: 0.02, saturation: 1.14, brightness: 0.01, accentHex: '#fe2c55', base64Frames: [] });
         };
       });
     }
@@ -1081,9 +1085,9 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       try {
         const prompt = `Bạn là đạo diễn dựng video TikTok chuyên nghiệp. Dựa trên các khung hình mẫu và thông số nhịp cắt đo được (${JSON.stringify(acousticStats)}), trả về DUY NHẤT 1 JSON object không markdown:
 {
-  "speedMultiplier": số từ 1.03 đến 1.12,
-  "zoomFactor": số từ 1.05 đến 1.12,
-  "contrast": số từ 1.04 đến 1.12,
+  "speedMultiplier": số từ 1.02 đến 1.07,
+  "zoomFactor": số từ 1.03 đến 1.07,
+  "contrast": số từ 1.03 đến 1.10,
   "accentHex": mã màu hex nổi bật hợp với video mẫu,
   "suggestedHooks": ["Hook 1 dưới 9 từ", "Hook 2 dưới 9 từ", "Hook 3 dưới 9 từ"],
   "summary": "1 câu tiếng Việt mô tả ngắn gọn phong cách này"
@@ -1138,27 +1142,28 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
 
           logBuffer = [];
           captureLogs = true;
-          await ffmpeg.exec(['-threads', '1', '-i', vName, '-vf', "scale=240:-1,select='gt(scene,0.28)',showinfo", '-f', 'null', '-']);
+          await ffmpeg.exec(['-threads', '1', '-i', vName, '-vf', "scale=240:-1,select='gt(scene,0.32)',showinfo", '-f', 'null', '-']);
           captureLogs = false;
 
           const sceneTimes = [...logBuffer.join('\n').matchAll(/pts_time:([0-9.]+)/g)].map(m => parseFloat(m[1]));
-          const avgCut = sceneTimes.length >= 2 ? dur / (sceneTimes.length + 1) : Math.min(4.8, Math.max(2.8, dur / 4));
-          cutIntervals.push(Math.max(2.2, Math.min(6.5, avgCut)));
+          const rawAvgCut = sceneTimes.length >= 2 ? dur / (sceneTimes.length + 1) : 4.6;
+          // Khóa tối thiểu 3.8s để tránh nhịp nháy hình quá gấp
+          cutIntervals.push(Math.max(3.8, Math.min(7.0, rawAvgCut)));
 
           logBuffer = [];
           captureLogs = true;
-          await ffmpeg.exec(['-threads', '1', '-i', vName, '-af', 'silencedetect=noise=-34dB:d=0.25', '-f', 'null', '-']);
+          await ffmpeg.exec(['-threads', '1', '-i', vName, '-af', 'silencedetect=noise=-36dB:d=0.30', '-f', 'null', '-']);
           captureLogs = false;
           const sDurs = [...logBuffer.join('\n').matchAll(/silence_duration:\s*([0-9.]+)/g)].map(m => parseFloat(m[1]));
-          silenceGaps.push(sDurs.length > 0 ? Math.max(0.32, Math.min(0.6, sDurs.reduce((a, b) => a + b, 0) / sDurs.length)) : 0.4);
+          silenceGaps.push(sDurs.length > 0 ? Math.max(0.38, Math.min(0.65, sDurs.reduce((a, b) => a + b, 0) / sDurs.length)) : 0.45);
 
           await safeDelete(vName);
         }
 
         const avgCutInterval = Number((cutIntervals.reduce((a, b) => a + b, 0) / cutIntervals.length).toFixed(2));
         const avgSilenceThreshold = Number((silenceGaps.reduce((a, b) => a + b, 0) / silenceGaps.length).toFixed(2));
-        const derivedSpeed = avgCutInterval < 3.6 ? 1.08 : (avgCutInterval < 4.5 ? 1.05 : 1.03);
-        const derivedZoom = avgCutInterval < 3.8 ? 1.09 : 1.06;
+        const derivedSpeed = avgCutInterval < 4.3 ? 1.05 : 1.03;
+        const derivedZoom = 1.05;
 
         let aiEnhancement = null;
         const apiKey = getApiKey();
@@ -1175,18 +1180,18 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           id: 'style_' + Date.now(),
           name: customName,
           cutIntervalSec: avgCutInterval,
-          brollDurationSec: Number(Math.max(1.6, Math.min(3.0, avgCutInterval * 0.62)).toFixed(2)),
+          brollDurationSec: 2.0,
           speedMultiplier: aiEnhancement?.speedMultiplier || derivedSpeed,
           zoomFactor: aiEnhancement?.zoomFactor || derivedZoom,
-          silenceDb: -35,
+          silenceDb: -36,
           minSilenceSec: avgSilenceThreshold,
-          contrast: aiEnhancement?.contrast || 1.07,
+          contrast: aiEnhancement?.contrast || 1.06,
           saturation: visualFirst.saturation,
           brightness: visualFirst.brightness,
           warmthShift: visualFirst.warmthShift,
           accentHex: aiEnhancement?.accentHex || visualFirst.accentHex,
-          bgmVolume: 0.25,
-          summary: aiEnhancement?.summary || `Học từ ${refFiles.length} video mẫu: đổi cảnh mỗi ${avgCutInterval}s, tông ấm ${visualFirst.warmthShift}, bão hòa ${visualFirst.saturation}.`
+          bgmVolume: 0.22,
+          summary: aiEnhancement?.summary || `Học từ ${refFiles.length} video mẫu: đổi cảnh cân đối mỗi ${avgCutInterval}s, tông ấm ${visualFirst.warmthShift}.`
         };
 
         const list = loadStyles();
@@ -1228,19 +1233,19 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       ctx.closePath();
     }
 
-    async function createTitleOverlayPNG(text, width, height, accentHex, isTikTokSafe, outName = 'title_overlay.png') {
+    async function createTitleOverlayPNG(text, width, height, accentHex, outName = 'title_overlay.png') {
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
       const isVertical = height > width;
-      const fontSize = Math.round((isVertical ? width : height * 0.6) * 0.052);
+      const fontSize = Math.round((isVertical ? width : height * 0.6) * 0.050);
       ctx.font = `800 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const maxTextW = isVertical && isTikTokSafe ? width * 0.74 : width * 0.82;
+      const maxTextW = isVertical ? width * 0.74 : width * 0.82;
       const words = text.trim().split(/\s+/);
       const lines = [];
       let currentLine = '';
@@ -1257,15 +1262,13 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       if (currentLine) lines.push(currentLine);
 
       const lineHeight = fontSize * 1.32;
-      const padX = Math.round(fontSize * 0.95);
-      const padY = Math.round(fontSize * 0.45);
+      const padX = Math.round(fontSize * 0.90);
+      const padY = Math.round(fontSize * 0.42);
       const maxLineWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
       const boxW = Math.min(width * 0.88, maxLineWidth + padX * 2);
       const boxH = lines.length * lineHeight + padY * 2;
       const boxX = (width - boxW) / 2;
-      const boxY = isVertical
-        ? Math.round(height * (isTikTokSafe ? 0.155 : 0.12))
-        : Math.round(height * 0.10);
+      const boxY = isVertical ? Math.round(height * 0.145) : Math.round(height * 0.10);
       const radius = Math.round(fontSize * 0.45);
 
       ctx.save();
@@ -1296,7 +1299,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
     async function createBuiltInSfx() {
       const sampleRate = 48000;
       const numChannels = 2;
-      const durationSec = 0.22;
+      const durationSec = 0.20;
       const numSamples = Math.floor(sampleRate * durationSec);
       const dataBytes = numSamples * numChannels * 2;
       const buffer = new ArrayBuffer(44 + dataBytes);
@@ -1324,10 +1327,10 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       for (let i = 0; i < numSamples; i++) {
         const t = i / numSamples;
         const env = Math.sin(Math.PI * t);
-        const freq = 260 + 680 * t;
+        const freq = 260 + 620 * t;
         phase += (2 * Math.PI * freq) / sampleRate;
-        const noise = (Math.random() * 2 - 1) * 0.20;
-        const sample = (Math.sin(phase) * 0.55 + noise) * env * 0.42;
+        const noise = (Math.random() * 2 - 1) * 0.16;
+        const sample = (Math.sin(phase) * 0.52 + noise) * env * 0.36;
         const int16 = Math.max(-32768, Math.min(32767, Math.floor(sample * 32767)));
         view.setInt16(44 + i * 4, int16, true);
         view.setInt16(44 + i * 4 + 2, int16, true);
@@ -1340,10 +1343,10 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       if (!boostColorSharp) return '';
       const eq = `eq=contrast=${style.contrast}:brightness=${style.brightness}:saturation=${style.saturation}`;
       const cb = `colorbalance=rs=${style.warmthShift}:gs=${(style.warmthShift * 0.3).toFixed(3)}:bs=${(-style.warmthShift).toFixed(3)}`;
-      return `${eq},${cb},unsharp=5:5:0.65:5:5:0.0`;
+      return `${eq},${cb},unsharp=5:5:0.55:5:5:0.0`;
     }
 
-    async function normalizeClip(inName, outName, targetW, targetH, colorFilter = '', fitMode = 'center_crop', subjectCenterX = 0.5) {
+    async function normalizeClip(inName, outName, targetW, targetH, colorFilter = '', fitMode = 'blur_bg', subjectCenterX = 0.5) {
       const info = await probeMedia(inName);
       let vfParts = [];
 
@@ -1388,19 +1391,25 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
       return await probeMedia(outName);
     }
 
-    // Lập lịch B-roll thông minh: ưu tiên khớp từ khóa lời thoại -> khớp nhịp trống nhạc nền -> nhịp Style DNA
-    function buildSmartBrollSchedule({ brollItems, bodyDur, cutInterval, brollDur, captions, beats }) {
+    // Rải đều B-roll từ đầu đến cuối video và luôn đảm bảo nhân vật chính có đủ khoảng thở
+    function buildBalancedBrollSchedule({ brollItems, bodyDur, minArollGap, brollDur, captions, beats }) {
       const plan = [];
-      const MAX_SLOTS = 8;
-      if (brollItems.length === 0) return plan;
+      if (brollItems.length === 0 || bodyDur < minArollGap + 1.2) return plan;
 
-      const snapToBeat = (t) => {
+      const MAX_SLOTS = 7;
+      // Bước nhảy tối thiểu = thời lượng B-roll + khoảng thở bắt buộc cho nhân vật chính
+      const minStep = brollDur + minArollGap;
+      const usableSpan = Math.max(1, bodyDur - 2.0 - brollDur);
+      const naturalCount = Math.min(MAX_SLOTS, Math.max(1, Math.floor(usableSpan / minStep) + 1));
+      const evenStep = Math.max(minStep, usableSpan / naturalCount);
+
+      const snapToBeatSafe = (t, prevEnd) => {
         if (!beats || beats.length === 0) return t;
         let best = t;
-        let minDiff = 0.65;
+        let minDiff = 0.45; // chỉ dịch tối đa 0.45s để không phá vỡ khoảng thở
         for (const b of beats) {
           const diff = Math.abs(b - t);
-          if (diff < minDiff && b >= 1.2 && b + 0.9 < bodyDur) {
+          if (diff < minDiff && b >= prevEnd + minArollGap && b + brollDur <= bodyDur - 0.6) {
             minDiff = diff;
             best = b;
           }
@@ -1420,8 +1429,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
             if (kw.length >= 2 && textNorm.includes(kw)) score += 3;
           }
           if (score > 0) {
-            const penalty = (usedClipCounter.get(item.fileIdx) || 0) * 1.5;
-            score -= penalty;
+            score -= (usedClipCounter.get(item.fileIdx) || 0) * 1.5;
             if (score > bestScore) {
               bestScore = score;
               bestItem = item;
@@ -1433,28 +1441,28 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         return chosen;
       };
 
-      let cursor = Math.min(2.0, cutInterval * 0.6);
-      let stepIdx = 0;
+      let prevEnd = 0;
+      for (let i = 0; i < naturalCount; i++) {
+        const idealStart = Math.max(minArollGap * 0.85, 2.2 + i * evenStep);
+        const startT = snapToBeatSafe(idealStart, prevEnd);
+        if (startT < prevEnd + minArollGap || startT + 1.0 > bodyDur - 0.5) continue;
 
-      while (cursor + 0.9 < bodyDur && plan.length < MAX_SLOTS) {
-        const startT = snapToBeat(cursor);
         const capAtTime = (captions || []).find(c => startT >= c.start - 0.3 && startT <= c.end + 0.3);
         const textNorm = capAtTime ? normalizeViText(capAtTime.text) : '';
-        const chosen = pickBestClipForText(textNorm, stepIdx);
-        const actualDur = Math.min(brollDur, chosen.duration, bodyDur - startT);
+        const chosen = pickBestClipForText(textNorm, i);
+        const actualDur = Math.min(brollDur, chosen.duration, bodyDur - startT - 0.4);
 
-        if (actualDur >= 0.8 && (plan.length === 0 || startT >= plan[plan.length - 1].end + 0.4)) {
+        if (actualDur >= 1.0) {
           plan.push({
             clip_name: chosen.name,
             virtual_file: chosen.normName,
-            matched_reason: textNorm ? `Khớp lời thoại: "${capAtTime.text}"` : 'Theo nhịp Style / Beat',
+            matched_reason: textNorm ? `Khớp lời thoại: "${capAtTime.text}"` : `Rải đều nhịp thở (${minArollGap}s A-roll)`,
             start: Number(startT.toFixed(3)),
             end: Number((startT + actualDur).toFixed(3)),
             duration: Number(actualDur.toFixed(3))
           });
+          prevEnd = startT + actualDur;
         }
-        cursor = startT + cutInterval;
-        stepIdx++;
       }
 
       return plan;
@@ -1513,30 +1521,23 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
 
       const boostAutoCaption = document.getElementById('boostAutoCaption').checked;
       const boostBeatSync = document.getElementById('boostBeatSync').checked;
-      const boostTighterCut = document.getElementById('boostTighterCut').checked;
       const boostVoiceStudio = document.getElementById('boostVoiceStudio').checked;
       const boostColorSharp = document.getElementById('boostColorSharp').checked;
-      const boostTikTokSafe = document.getElementById('boostTikTokSafe').checked;
+      const boostZoomBreath = document.getElementById('boostZoomBreath').checked;
+      const boostBottomBar = document.getElementById('boostBottomBar').checked;
+
+      const minArollGap = Math.max(2.0, parseFloat(document.getElementById('minArollGap').value) || 3.0);
+      const customBrollDur = Math.max(1.2, parseFloat(document.getElementById('customBrollDur').value) || 2.0);
 
       const [targetW, targetH] = document.getElementById('resSelect').value.split('x').map(Number);
       const fitMode = document.getElementById('fitModeSelect').value;
       const transitionType = document.getElementById('transitionSelect').value;
       const colorFilter = buildColorFilterFromStyle(style, boostColorSharp);
 
-      const effectiveMinSilence = boostTighterCut
-        ? Number(Math.max(0.28, style.minSilenceSec * 0.85).toFixed(2))
-        : style.minSilenceSec;
-      const effectiveCutInterval = boostTighterCut
-        ? Number(Math.max(2.2, style.cutIntervalSec * 0.88).toFixed(2))
-        : style.cutIntervalSec;
-      const effectiveSpeed = boostTighterCut
-        ? Number(Math.min(1.14, style.speedMultiplier + 0.02).toFixed(2))
-        : style.speedMultiplier;
-
       try {
         await ensureFFmpeg();
 
-        // 1. Bám nét chủ thể & chuẩn hóa video thô
+        // 1. Chuẩn hóa video thô
         let subjectCenterX = 0.5;
         if (fitMode === 'smart_crop') {
           setProgress(10, 'Bước 1/6: Quét tọa độ khuôn mặt & bám nét chủ thể...');
@@ -1549,12 +1550,12 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         const rawInfo = await normalizeClip('raw_in.mp4', 'raw_norm.mp4', targetW, targetH, '', fitMode, subjectCenterX);
         await safeDelete('raw_in.mp4');
 
-        // 2. Cắt khoảng lặng + Tạo nhịp Zoom + Chỉnh màu & Tốc độ
-        setProgress(28, `Bước 2/6: Cắt khoảng lặng & tạo nhịp Zoom (${effectiveCutInterval}s/cảnh)...`);
-        appendLog('[2/6] Quét khoảng lặng & áp dụng nhịp dựng Style DNA...');
+        // 2. Cắt khoảng lặng & Chỉnh màu + Tốc độ
+        setProgress(28, 'Bước 2/6: Cắt khoảng lặng thừa & đồng bộ màu sắc...');
+        appendLog('[2/6] Quét khoảng lặng & xử lý luồng A-roll...');
         logBuffer = [];
         captureLogs = true;
-        await ffmpeg.exec(['-threads', '1', '-i', 'raw_norm.mp4', '-af', `silencedetect=noise=${style.silenceDb}dB:d=${effectiveMinSilence}`, '-f', 'null', '-']);
+        await ffmpeg.exec(['-threads', '1', '-i', 'raw_norm.mp4', '-af', `silencedetect=noise=${style.silenceDb}dB:d=${style.minSilenceSec}`, '-f', 'null', '-']);
         captureLogs = false;
 
         const text = logBuffer.join('\n');
@@ -1562,7 +1563,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         const ends = [...text.matchAll(/silence_end:\s*([0-9.]+)/g)].map(m => parseFloat(m[1]));
         if (starts.length > ends.length) ends.push(rawInfo.duration);
 
-        const pad = 0.07;
+        const pad = 0.08;
         const rawKeeps = [];
         let cursor = 0;
         for (let i = 0; i < starts.length; i++) {
@@ -1585,15 +1586,17 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
 
         const vChain = [
           `select='${betweenExpr}'`,
-          'setpts=N/FRAME_RATE/TB',
-          `zoompan=z='if(eq(mod(floor(it/${effectiveCutInterval.toFixed(2)}),2),1),${style.zoomFactor.toFixed(2)},1.0)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${targetW}x${targetH}:fps=30`
+          'setpts=N/FRAME_RATE/TB'
         ];
-        if (effectiveSpeed !== 1.0) vChain.push(`setpts=PTS/${effectiveSpeed.toFixed(2)}`);
+        if (boostZoomBreath) {
+          vChain.push(`zoompan=z='if(eq(mod(floor(it/${Math.max(4.5, style.cutIntervalSec).toFixed(2)}),2),1),1.05,1.0)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${targetW}x${targetH}:fps=30`);
+        }
+        if (style.speedMultiplier !== 1.0) vChain.push(`setpts=PTS/${style.speedMultiplier.toFixed(2)}`);
         if (colorFilter) vChain.push(colorFilter);
         vChain.push('format=yuv420p');
 
         const aChain = [`aselect='${betweenExpr}'`, 'asetpts=N/SR/TB'];
-        if (effectiveSpeed !== 1.0) aChain.push(`atempo=${effectiveSpeed.toFixed(2)}`);
+        if (style.speedMultiplier !== 1.0) aChain.push(`atempo=${style.speedMultiplier.toFixed(2)}`);
         aChain.push('aformat=sample_rates=48000:channel_layouts=stereo');
 
         await ffmpeg.exec([
@@ -1606,7 +1609,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
 
         const bodyDur = (await probeMedia('aroll_styled.mp4')).duration;
 
-        // 3. Bóc băng tạo phụ đề động tiếng Việt (nếu bật & có Gemini API Key)
+        // 3. Bóc băng tạo phụ đề động tiếng Việt (chỉ chạy khi người dùng bật)
         let captionSegments = [];
         if (boostAutoCaption && apiKey) {
           setProgress(42, 'Bước 3/6: AI đang nghe lời thoại & tạo phụ đề động tiếng Việt...');
@@ -1621,21 +1624,14 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           if (aiSpeech) {
             captionSegments = aiSpeech.captions || [];
             appendLog(`Đã tạo ${captionSegments.length} cụm phụ đề động tiếng Việt.`);
-            if (hookTitleLines.length === 0 && Array.isArray(aiSpeech.suggestedHooks)) {
-              hookTitleLines = aiSpeech.suggestedHooks.slice(0, 3);
-              document.getElementById('hookTitleText').value = hookTitleLines.join('\n');
-            }
           }
-        } else if (boostAutoCaption && !apiKey) {
-          appendLog('[3/6] Bỏ qua phụ đề tự động vì chưa nhập Gemini API Key.');
         }
 
-        // 4. Phân tích nhịp nhạc nền (Beat-Sync) & chuẩn hóa kho B-roll theo từ khóa
-        setProgress(54, 'Bước 4/6: Phân tích nhịp nhạc nền & khớp ngữ nghĩa B-roll...');
+        // 4. Rải đều B-roll & giữ khoảng thở A-roll
+        setProgress(54, 'Bước 4/6: Rải đều B-roll & giữ nhịp thở cho nhân vật chính...');
         let musicBeats = [];
         if (bgmFile && boostBeatSync) {
           musicBeats = await detectAudioBeats(bgmFile);
-          appendLog(`[4/6] Phát hiện ${musicBeats.length} nhịp trống mạnh trên nhạc nền.`);
         }
 
         const preparedBrolls = [];
@@ -1657,19 +1653,18 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           });
         }
 
-        const brollPlan = buildSmartBrollSchedule({
+        const brollPlan = buildBalancedBrollSchedule({
           brollItems: preparedBrolls,
           bodyDur,
-          cutInterval: effectiveCutInterval,
-          brollDur: style.brollDurationSec,
+          minArollGap,
+          brollDur: customBrollDur,
           captions: captionSegments,
           beats: musicBeats
         });
+        appendLog(`[4/6] Đã rải ${brollPlan.length} cảnh B-roll cách nhau tối thiểu ${minArollGap}s A-roll.`);
 
-        // 5. Ghép lớp B-roll + Mastering giọng nói Studio + SFX + Nhạc nền thành thân bài chuẩn
+        // 5. Ghép lớp B-roll + Mastering giọng nói Studio + SFX + Nhạc nền
         setProgress(68, 'Bước 5/6: Ghép B-roll, nâng cấp giọng Studio & trộn nhạc nền...');
-        appendLog(`[5/6] Đắp ${brollPlan.length} cảnh B-roll & cân bằng âm thanh...`);
-
         const bodyCmd = ['-y', '-threads', '1', '-i', 'aroll_styled.mp4'];
         brollPlan.forEach(item => bodyCmd.push('-i', item.virtual_file));
 
@@ -1714,7 +1709,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           const delayedTags = [];
           brollPlan.forEach((item, i) => {
             const delayMs = Math.round(item.start * 1000);
-            filters.push(`[sfx_s${i}]adelay=${delayMs}|${delayMs},volume=0.45[sfx_d${i}]`);
+            filters.push(`[sfx_s${i}]adelay=${delayMs}|${delayMs},volume=0.40[sfx_d${i}]`);
             delayedTags.push(`[sfx_d${i}]`);
           });
           filters.push(`[voice_pro]${delayedTags.join('')}amix=inputs=${1 + brollPlan.length}:duration=first:normalize=0[voice_sfx]`);
@@ -1741,7 +1736,6 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         if (bgmIdx !== null) await safeDelete('bgm_in.audio');
         for (const item of preparedBrolls) await safeDelete(item.normName);
 
-        // Chuẩn bị sẵn các tệp Hook, Outro và ảnh PNG phụ đề động (dùng chung cho mọi biến thể A/B)
         const normHookFiles = [];
         for (let h = 0; h < Math.min(5, hookFiles.length); h++) {
           const rawH = `hook_raw_${h}.mp4`;
@@ -1762,14 +1756,14 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
 
         const isVertical = targetH > targetW;
         const capStripH = Math.round(targetH * 0.16);
-        const capStripY = isVertical ? Math.round(targetH * 0.59) : Math.round(targetH * 0.76);
+        const capStripY = isVertical ? Math.round(targetH * 0.60) : Math.round(targetH * 0.76);
         const captionPngFiles = [];
         for (let c = 0; c < captionSegments.length; c++) {
           const pngName = await createCaptionStripPNG(captionSegments[c], targetW, capStripH, style.accentHex, c);
           captionPngFiles.push({ ...captionSegments[c], file: pngName });
         }
 
-        // 6. Nhân bản hàng loạt các biến thể Hook A/B
+        // 6. Xuất các biến thể thành phẩm
         const variantCount = Math.min(5, Math.max(1, hookTitleLines.length, normHookFiles.length));
         appendLog(`[6/6] Đang xuất ${variantCount} biến thể thành phẩm...`);
 
@@ -1821,10 +1815,11 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           }
 
           const totalVarDur = Math.max(1, (await probeMedia('var_base.mp4')).duration);
+          const bodyEndTime = bodyStartOffset + bodyDur;
           const hasTitle = vTitle.length > 0;
           const hasCaps = captionPngFiles.length > 0;
 
-          if (!hasTitle && !hasCaps && !boostTikTokSafe) {
+          if (!hasTitle && !hasCaps && !boostBottomBar) {
             const rawOut = await ffmpeg.readFile('var_base.mp4');
             await ffmpeg.writeFile(`var_out_${v}.mp4`, rawOut);
           } else {
@@ -1834,7 +1829,7 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
             let barInIdx = null;
 
             if (hasTitle) {
-              await createTitleOverlayPNG(vTitle, targetW, targetH, style.accentHex, boostTikTokSafe, 'v_title.png');
+              await createTitleOverlayPNG(vTitle, targetW, targetH, style.accentHex, 'v_title.png');
               ovCmd.push('-i', 'v_title.png');
               titleInIdx = inIdx++;
             }
@@ -1849,9 +1844,9 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
               });
             }
 
-            if (boostTikTokSafe) {
+            if (boostBottomBar) {
               const hexClean = (style.accentHex || '#fe2c55').replace('#', '0x');
-              ovCmd.push('-f', 'lavfi', '-i', `color=c=${hexClean}:s=${targetW}x8:r=30`);
+              ovCmd.push('-f', 'lavfi', '-i', `color=c=${hexClean}:s=${targetW}x6:r=30`);
               barInIdx = inIdx++;
             }
 
@@ -1868,9 +1863,9 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
               vStream = `[vc${ci}]`;
             });
 
-            if (boostTikTokSafe) {
-              const barY = isVertical ? Math.round(targetH * 0.775) : (targetH - 8);
-              ovFilters.push(`${vStream}[${barInIdx}:v]overlay=x='-${targetW}+(${targetW}*(t/${totalVarDur.toFixed(3)}))':y=${barY}:shortest=1[vb]`);
+            if (boostBottomBar) {
+              // Đặt vạch tiến trình sát mép dưới cùng (targetH - 6) và ẩn đi khi vào Outro logo
+              ovFilters.push(`${vStream}[${barInIdx}:v]overlay=x='-${targetW}+(${targetW}*(t/${bodyEndTime.toFixed(3)}))':y=${targetH - 6}:enable='lte(t,${bodyEndTime.toFixed(3)})':shortest=1[vb]`);
               vStream = '[vb]';
             }
 
@@ -1898,13 +1893,11 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
           });
         }
 
-        // Dọn sạch tệp trung gian
         await safeDelete('body_assembled.mp4');
         for (const h of normHookFiles) await safeDelete(h.file);
         if (normOutro) await safeDelete(normOutro.file);
         for (const c of captionPngFiles) await safeDelete(c.file);
 
-        // Hiển thị danh sách biến thể lên giao diện
         const tabsEl = document.getElementById('variantTabs');
         tabsEl.innerHTML = '';
         renderedVariants.forEach((v, idx) => {
@@ -1916,12 +1909,10 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         });
 
         const stage = document.getElementById('previewStage');
-        const safeOverlay = document.getElementById('safeOverlay');
         const toggleSafeBtn = document.getElementById('toggleSafeBtn');
 
         stage.style.display = 'block';
         stage.classList.toggle('landscape', !isVertical);
-        safeOverlay.classList.toggle('active', isVertical);
         toggleSafeBtn.style.display = isVertical ? 'inline-block' : 'none';
         document.getElementById('emptyPreview').style.display = 'none';
         document.getElementById('actionBtns').style.display = 'grid';
@@ -1932,17 +1923,15 @@ Yêu cầu: Mốc thời gian start/end nằm trong [0, ${bodyDuration.toFixed(2
         latestOutputJson = {
           output_resolution: `${targetW}x${targetH}`,
           framing_mode: fitMode,
-          subject_center_x: subjectCenterX,
-          transition: transitionType,
+          min_aroll_breathing_sec: minArollGap,
+          broll_duration_sec: customBrollDur,
           variants_generated: renderedVariants.map(({ url, ...rest }) => rest),
-          detected_beats_count: musicBeats.length,
-          auto_captions: captionSegments,
           broll_timeline: brollPlan.map(({ virtual_file, ...rest }) => rest),
           applied_style: style
         };
         document.getElementById('jsonOutput').textContent = JSON.stringify(latestOutputJson, null, 2);
 
-        setProgress(100, `Hoàn tất! Đã xuất ${renderedVariants.length} biến thể video chuẩn TikTok.`);
+        setProgress(100, `Hoàn tất! Đã xuất ${renderedVariants.length} biến thể chuẩn nhịp.`);
         appendLog(`Thành công: ${renderedVariants.length} biến thể sẵn sàng tải về.`);
       } catch (err) {
         const msg = formatError(err);
