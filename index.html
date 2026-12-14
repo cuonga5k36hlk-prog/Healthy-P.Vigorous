@@ -3,59 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto Video Assembler (Web Edition)</title>
+  <title>Auto Video Studio Pro (Web Edition)</title>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <style>
     :root {
-      --bg: #0b0e14;
-      --card: #141923;
-      --card-2: #10141d;
-      --line: #252d3d;
-      --text: #eef2f8;
+      --bg: #090c12;
+      --card: #121722;
+      --card-2: #0d111a;
+      --line: #232b3b;
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --success: #10b981;
-      --warn: #f59e0b;
+      --purple: #8b5cf6;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.45; }
-    .container { max-width: 1120px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-    header h1 { margin: 0; font-size: 20px; font-weight: 700; }
-    .pill { font-size: 12px; padding: 5px 12px; border-radius: 99px; background: #1e293b; color: #93c5fd; border: 1px solid #334155; }
-    .grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 20px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge-pro {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; font-weight: 700;
+    }
+    .pill {
+      font-size: 12px; padding: 5px 12px; border-radius: 99px;
+      background: #172033; color: #93c5fd; border: 1px solid #2a3954;
+    }
+    .mode-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px;
+      background: var(--card); padding: 6px; border-radius: 12px; border: 1px solid var(--line);
+    }
+    .mode-btn {
+      padding: 11px 14px; border: 0; border-radius: 8px; background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .mode-btn.active { background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(59,130,246,0.3); }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-    .section-title { font-size: 15px; font-weight: 600; margin: 0 0 14px; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
-    .file-box { background: var(--card-2); border: 1px dashed #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-    .file-box label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #e2e8f0; }
-    .file-box small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .section-title {
+      font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      margin: 0 0 14px; color: #cbd5e1; display: flex; align-items: center; justify-content: space-between;
+    }
+    .file-box {
+      background: var(--card-2); border: 1px dashed #334155;
+      border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    }
+    .file-box label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #f8fafc; }
+    .file-box small { display: block; font-size: 12px; color: var(--muted); margin-top: 5px; }
     input[type="file"] { width: 100%; font-size: 13px; color: var(--muted); }
     input[type="file"]::file-selector-button {
       background: #1e293b; color: #f8fafc; border: 1px solid #334155;
       padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-right: 10px; font-size: 12px;
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; } }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    input[type="number"], select {
+    input[type="number"], input[type="text"], select {
       width: 100%; padding: 9px 11px; border-radius: 8px;
       border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 13px;
     }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .toggles {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 16px;
+    }
+    @media (max-width: 520px) { .toggles { grid-template-columns: 1fr; } }
+    .toggle-item {
+      display: flex; align-items: center; gap: 9px; background: var(--card-2);
+      border: 1px solid var(--line); padding: 10px 12px; border-radius: 9px;
+      font-size: 13px; cursor: pointer; user-select: none;
+    }
+    .toggle-item input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
     button.primary {
       width: 100%; padding: 13px; border: 0; border-radius: 10px;
-      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
-      cursor: pointer; transition: background 0.15s; margin-top: 6px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.15s;
     }
-    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
-    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary:hover:not(:disabled) { opacity: 0.92; }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
     .progress-wrap { margin-top: 14px; display: none; }
     .progress-bar { width: 100%; height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.25s; }
-    .status-text { font-size: 13px; color: #cbd5e1; margin-top: 8px; }
-    video { width: 100%; max-height: 460px; border-radius: 10px; background: #000; display: none; margin-bottom: 12px; }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6, #10b981); transition: width 0.25s;
+    }
+    .status-text { font-size: 13px; color: #e2e8f0; margin-top: 8px; font-weight: 500; }
+    video { width: 100%; max-height: 470px; border-radius: 10px; background: #000; display: none; margin-bottom: 12px; }
     .actions { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .btn-dl {
       display: block; text-align: center; padding: 10px; border-radius: 8px;
@@ -67,42 +109,64 @@
     }
     pre {
       background: var(--card-2); border: 1px solid var(--line); border-radius: 8px;
-      padding: 12px; font-size: 12px; max-height: 220px; overflow: auto;
+      padding: 12px; font-size: 12px; max-height: 210px; overflow: auto;
       color: #93c5fd; margin: 0; white-space: pre-wrap; word-break: break-word;
     }
     .log-box {
-      margin-top: 14px; background: #090c10; border: 1px solid var(--line);
+      margin-top: 14px; background: #07090e; border: 1px solid var(--line);
       border-radius: 8px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px; color: #64748b; max-height: 130px; overflow-y: auto;
+      font-size: 11px; color: #64748b; max-height: 125px; overflow-y: auto;
     }
     .placeholder-box {
-      border: 1px dashed var(--line); border-radius: 10px; padding: 36px 20px;
+      border: 1px dashed var(--line); border-radius: 10px; padding: 40px 20px;
       text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px;
     }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Auto Video Assembler</h1>
-      <span class="pill">Chạy trực tiếp trên trình duyệt • FFmpeg.wasm</span>
+      <h1>Auto Video Studio <span class="badge-pro">PRO v2.0</span></h1>
+      <span class="pill">Chỉnh màu • Zoom nhịp • SFX • Tiêu đề Hook</span>
     </header>
 
-    <div class="grid">
-      <!-- CỘT TRÁI: NGUYÊN LIỆU & CẤU HÌNH -->
-      <div class="card">
-        <div class="section-title">1. Nạp nguyên liệu đầu vào</div>
+    <div class="mode-tabs">
+      <button class="mode-btn active" id="tabTalking" onclick="switchMode('talking')">
+        Chế độ 1: Video Nói / Bán Hàng (A-Roll + B-Roll)
+      </button>
+      <button class="mode-btn" id="tabMontage" onclick="switchMode('montage')">
+        Chế độ 2: Tự Cắt Highlight Nhiều Clip Theo Nhạc
+      </button>
+    </div>
 
-        <div class="file-box">
-          <label>Video thô chính (A-roll - Bắt buộc)</label>
-          <input type="file" id="rawInput" accept="video/*" />
-          <small>Tự động cắt bỏ khoảng lặng và giữ lại mạch lời nói chính.</small>
+    <div class="grid">
+      <!-- CỘT TRÁI -->
+      <div class="card">
+        <div class="section-title">1. Nguyên liệu đầu vào</div>
+
+        <!-- INPUT CHO CHẾ ĐỘ 1: TALKING -->
+        <div id="talkingInputs">
+          <div class="file-box">
+            <label>Video thô chính (A-roll có lời nói - Bắt buộc)</label>
+            <input type="file" id="rawInput" accept="video/*" />
+            <small>Tự động cắt khoảng lặng, đẩy nhịp nói và tạo zoom xen kẽ chống nhàm chán.</small>
+          </div>
+
+          <div class="file-box">
+            <label>Kho B-roll minh họa (Chọn nhiều clip cùng lúc)</label>
+            <input type="file" id="brollInput" accept="video/*" multiple />
+            <small id="brollInfo">Tự động đắp đè minh họa lên phần thân bài kèm tiếng chuyển cảnh.</small>
+          </div>
         </div>
 
-        <div class="file-box">
-          <label>Kho B-roll minh họa (Chọn nhiều clip cùng lúc)</label>
-          <input type="file" id="brollInput" accept="video/*" multiple />
-          <small id="brollInfo">Tự động chèn đè theo chu kỳ lên phần thân bài.</small>
+        <!-- INPUT CHO CHẾ ĐỘ 2: MONTAGE -->
+        <div id="montageInputs" class="hidden">
+          <div class="file-box">
+            <label>Danh sách các clip có sẵn (Chọn từ 2 đến 15 clip)</label>
+            <input type="file" id="montageInput" accept="video/*" multiple />
+            <small id="montageInfo">Hệ thống tự trích đoạn đẹp nhất ở giữa mỗi clip và nối hiệu ứng chuyển cảnh.</small>
+          </div>
         </div>
 
         <div class="row-2">
@@ -116,76 +180,141 @@
           </div>
         </div>
 
-        <div class="file-box">
-          <label>Nhạc nền BGM (Tùy chọn - Tự hạ tiếng khi nói)</label>
-          <input type="file" id="bgmInput" accept="audio/*" />
+        <div class="row-2">
+          <div class="file-box">
+            <label>Nhạc nền BGM (Tùy chọn)</label>
+            <input type="file" id="bgmInput" accept="audio/*" />
+          </div>
+          <div class="file-box">
+            <label>Tiếng động SFX chuyển cảnh (Tùy chọn)</label>
+            <input type="file" id="sfxInput" accept="audio/*" />
+            <small>Để trống sẽ tự dùng tiếng swoosh tích hợp.</small>
+          </div>
         </div>
 
-        <div class="section-title" style="margin-top: 18px;">2. Thông số dựng tự động</div>
+        <div class="section-title" style="margin-top: 16px;">2. Hiệu ứng làm đẹp & Nhịp điệu</div>
 
-        <div class="row-2">
+        <div class="field">
+          <label>Chữ tiêu đề Hook hiện 3.5 giây đầu (Hỗ trợ tiếng Việt có dấu)</label>
+          <input type="text" id="hookTitleText" placeholder="Ví dụ: Bí quyết làm sạch cực nhanh tại nhà..." maxlength="65" />
+        </div>
+
+        <div class="row-3">
           <div class="field">
-            <label>Độ phân giải xuất (9:16)</label>
-            <select id="resSelect">
-              <option value="720x1280" selected>720 x 1280 (Khuyên dùng - Nhanh)</option>
-              <option value="1080x1920">1080 x 1920 (Full HD - Nặng máy)</option>
+            <label>Bộ lọc màu & Nét</label>
+            <select id="colorPreset">
+              <option value="vivid" selected>Tươi sáng & Sắc nét</option>
+              <option value="warm">Ấm áp / Điện ảnh</option>
+              <option value="clean">Sáng trong / Sản phẩm</option>
+              <option value="none">Giữ màu gốc</option>
             </select>
           </div>
           <div class="field">
-            <label>Âm lượng nhạc nền (0.05 – 0.5)</label>
-            <input type="number" id="bgmVol" value="0.22" step="0.02" min="0.05" max="0.8" />
+            <label>Tốc độ nhịp video</label>
+            <select id="speedSelect">
+              <option value="1.0">1.0x (Tốc độ gốc)</option>
+              <option value="1.06" selected>1.06x (Cuốn hút - Khuyên dùng)</option>
+              <option value="1.12">1.12x (Nhịp nhanh TikTok)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Độ phân giải (9:16)</label>
+            <select id="resSelect">
+              <option value="720x1280" selected>720 x 1280 (Nhanh)</option>
+              <option value="1080x1920">1080 x 1920 (Full HD)</option>
+            </select>
           </div>
         </div>
 
-        <div class="row-2">
-          <div class="field">
-            <label>Ngưỡng cắt im lặng (dB)</label>
-            <input type="number" id="noiseDb" value="-35" step="1" />
+        <!-- CẤU HÌNH CHI TIẾT CHẾ ĐỘ 1 -->
+        <div id="talkingSettings">
+          <div class="row-2">
+            <div class="field">
+              <label>Ngưỡng cắt im lặng (dB) / Tối thiểu (s)</label>
+              <div class="row-2">
+                <input type="number" id="noiseDb" value="-35" step="1" title="Ngưỡng dB" />
+                <input type="number" id="minSilence" value="0.45" step="0.05" min="0.2" title="Giây tối thiểu" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Chu kỳ B-roll (s) / Thời lượng (s)</label>
+              <div class="row-2">
+                <input type="number" id="brollInterval" value="4.2" step="0.5" min="1.5" title="Chu kỳ chèn" />
+                <input type="number" id="brollDuration" value="2.3" step="0.5" min="0.8" title="Thời lượng mỗi B-roll" />
+              </div>
+            </div>
           </div>
-          <div class="field">
-            <label>Im lặng tối thiểu để cắt (giây)</label>
-            <input type="number" id="minSilence" value="0.45" step="0.05" min="0.2" />
+
+          <div class="toggles">
+            <label class="toggle-item">
+              <input type="checkbox" id="punchZoomToggle" checked />
+              <span>Tự động Zoom nhịp xen kẽ (1.08x)</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="autoSfxToggle" checked />
+              <span>Chèn tiếng SFX khi đổi cảnh B-roll</span>
+            </label>
           </div>
         </div>
 
-        <div class="row-2">
-          <div class="field">
-            <label>Chu kỳ chèn B-roll (giây)</label>
-            <input type="number" id="brollInterval" value="4.5" step="0.5" min="1.5" />
-          </div>
-          <div class="field">
-            <label>Thời lượng mỗi B-roll (giây)</label>
-            <input type="number" id="brollDuration" value="2.5" step="0.5" min="0.8" />
+        <!-- CẤU HÌNH CHI TIẾT CHẾ ĐỘ 2 -->
+        <div id="montageSettings" class="hidden">
+          <div class="row-3">
+            <div class="field">
+              <label>Thời lượng trích mỗi clip (s)</label>
+              <input type="number" id="clipSliceDur" value="2.4" step="0.2" min="1.0" max="6.0" />
+            </div>
+            <div class="field">
+              <label>Hiệu ứng chuyển cảnh</label>
+              <select id="xfadeType">
+                <option value="fade" selected>Mờ dần (Fade mượt)</option>
+                <option value="wipeleft">Gạt ngang (Wipe Left)</option>
+                <option value="slideup">Trượt lên (Slide Up)</option>
+                <option value="circleopen">Mở vòng tròn (Circle)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Âm thanh gốc của clip</label>
+              <select id="keepClipAudio">
+                <option value="mute" selected>Tắt tiếng gốc (Chỉ nhạc)</option>
+                <option value="soft">Giữ tiếng nền nhỏ (25%)</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <button class="primary" id="runBtn" onclick="startBuild()">Tự động lắp ghép & Xuất video</button>
+        <div class="field">
+          <label>Âm lượng nhạc nền BGM (0.05 – 0.8)</label>
+          <input type="number" id="bgmVol" value="0.25" step="0.05" min="0.05" max="0.8" />
+        </div>
+
+        <button class="primary" id="runBtn" onclick="startBuild()">Tự động Edit & Xuất Video Hoàn Chỉnh</button>
 
         <div class="progress-wrap" id="progressWrap">
           <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
           <div class="status-text" id="statusText">Đang khởi tạo...</div>
         </div>
 
-        <div class="log-box" id="logBox">Sẵn sàng. Nhấn nút phía trên để bắt đầu xử lý ngay trên trình duyệt.</div>
+        <div class="log-box" id="logBox">Sẵn sàng. Chọn nguyên liệu và bấm nút phía trên để bắt đầu.</div>
       </div>
 
-      <!-- CỘT PHẢI: XEM TRƯỚC & TIMELINE JSON -->
+      <!-- CỘT PHẢI -->
       <div class="card">
-        <div class="section-title">3. Video thành phẩm & Timeline JSON</div>
+        <div class="section-title">3. Xem trước thành phẩm & Kịch bản</div>
 
         <div class="placeholder-box" id="emptyPreview">
-          Video hoàn chỉnh sau khi cắt khoảng lặng, đắp B-roll và trộn nhạc sẽ hiển thị tại đây.
+          Video thành phẩm đã chỉnh màu, tạo nhịp zoom, ghép cảnh và trộn âm thanh sẽ phát tại đây.
         </div>
 
         <video id="previewVideo" controls playsinline></video>
 
         <div class="actions" id="actionBtns">
-          <a id="downloadVideo" class="btn-dl" download="video_thanh_pham.mp4">Tải video (.mp4)</a>
+          <a id="downloadVideo" class="btn-dl" download="video_pro_edit.mp4">Tải video thành phẩm (.mp4)</a>
           <button class="btn-json" onclick="downloadTimeline()">Tải timeline.json</button>
         </div>
 
         <div class="field">
-          <label>Bản thiết kế phân cảnh đã dựng (timeline.json)</label>
+          <label>Nhật ký phân cảnh đã tự động dựng (timeline.json)</label>
           <pre id="jsonOutput">Chưa có dữ liệu.</pre>
         </div>
       </div>
@@ -199,12 +328,31 @@
     let logBuffer = [];
     let captureLogs = false;
     let latestTimeline = null;
+    let currentMode = 'talking';
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById('tabTalking').classList.toggle('active', mode === 'talking');
+      document.getElementById('tabMontage').classList.toggle('active', mode === 'montage');
+      document.getElementById('talkingInputs').classList.toggle('hidden', mode !== 'talking');
+      document.getElementById('talkingSettings').classList.toggle('hidden', mode !== 'talking');
+      document.getElementById('montageInputs').classList.toggle('hidden', mode !== 'montage');
+      document.getElementById('montageSettings').classList.toggle('hidden', mode !== 'montage');
+      document.getElementById('bgmVol').value = mode === 'montage' ? '0.65' : '0.25';
+    }
 
     document.getElementById('brollInput').addEventListener('change', (e) => {
-      const count = e.target.files.length;
-      document.getElementById('brollInfo').textContent = count > 0
-        ? `Đã chọn ${count} clip B-roll để xoay vòng chèn tự động.`
-        : 'Tự động chèn đè theo chu kỳ lên phần thân bài.';
+      const n = e.target.files.length;
+      document.getElementById('brollInfo').textContent = n > 0
+        ? `Đã nạp ${n} clip B-roll để đắp đè xoay vòng.`
+        : 'Tự động đắp đè minh họa lên phần thân bài kèm tiếng chuyển cảnh.';
+    });
+
+    document.getElementById('montageInput').addEventListener('change', (e) => {
+      const n = e.target.files.length;
+      document.getElementById('montageInfo').textContent = n > 0
+        ? `Đã chọn ${n} clip để cắt Highlight và ghép chuyển cảnh.`
+        : 'Hệ thống tự trích đoạn đẹp nhất ở giữa mỗi clip và nối hiệu ứng chuyển cảnh.';
     });
 
     function appendLog(msg) {
@@ -222,18 +370,24 @@
       document.getElementById('statusText').textContent = text;
     }
 
+    function getColorFilter(preset) {
+      if (preset === 'vivid') return 'eq=contrast=1.07:brightness=0.02:saturation=1.20,unsharp=5:5:0.6:5:5:0.0';
+      if (preset === 'warm') return 'eq=contrast=1.08:saturation=1.12,colorbalance=rs=0.04:gs=0.01:bs=-0.04,unsharp=5:5:0.5:5:5:0.0';
+      if (preset === 'clean') return 'eq=contrast=1.05:brightness=0.03:saturation=1.10,unsharp=5:5:0.7:5:5:0.0';
+      return '';
+    }
+
     async function toBlobURL(url, mimeType) {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Không tải được tài nguyên: ${url}`);
       const buf = await res.arrayBuffer();
-      const blob = new Blob([buf], { type: mimeType });
-      return URL.createObjectURL(blob);
+      return URL.createObjectURL(new Blob([buf], { type: mimeType }));
     }
 
     async function ensureFFmpeg() {
       if (isLoaded) return;
-      setProgress(5, 'Đang tải lõi FFmpeg.wasm (~31MB, chỉ tải 1 lần đầu)...');
-      appendLog('Đang tải bộ xử lý FFmpeg vào trình duyệt...');
+      setProgress(5, 'Đang nạp lõi xử lý FFmpeg.wasm (~31MB, chỉ tải 1 lần đầu)...');
+      appendLog('Đang khởi tạo FFmpeg.wasm...');
 
       ffmpeg = new FFmpeg();
       ffmpeg.on('log', ({ message }) => {
@@ -252,7 +406,7 @@
 
       await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
       isLoaded = true;
-      appendLog('Đã nạp xong FFmpeg.wasm.');
+      appendLog('Đã nạp xong lõi FFmpeg.');
     }
 
     async function safeDelete(name) {
@@ -267,9 +421,7 @@
     async function probeMedia(virtualName) {
       logBuffer = [];
       captureLogs = true;
-      try {
-        await ffmpeg.exec(['-i', virtualName]);
-      } catch (_) {}
+      try { await ffmpeg.exec(['-i', virtualName]); } catch (_) {}
       captureLogs = false;
 
       const text = logBuffer.join('\n');
@@ -281,16 +433,113 @@
       return { duration, hasAudio };
     }
 
-    async function normalizeClip(inName, outName, targetW, targetH) {
+    async function createTitleOverlayPNG(text, width, height) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      const fontSize = Math.round(width * 0.052);
+      ctx.font = `800 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const maxTextW = width * 0.80;
+      const words = text.trim().split(/\s+/);
+      const lines = [];
+      let currentLine = '';
+
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(testLine).width > maxTextW && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      const lineHeight = fontSize * 1.32;
+      const padX = Math.round(width * 0.055);
+      const padY = Math.round(fontSize * 0.45);
+      const maxLineWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
+      const boxW = Math.min(width * 0.90, maxLineWidth + padX * 2);
+      const boxH = lines.length * lineHeight + padY * 2;
+      const boxX = (width - boxW) / 2;
+      const boxY = Math.round(height * 0.13);
+      const radius = Math.round(fontSize * 0.45);
+
+      // Nền thẻ tiêu đề bo góc đổ bóng
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      const grad = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+      grad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+      grad.addColorStop(1, 'rgba(30, 41, 59, 0.92)');
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+      ctx.fill();
+      ctx.restore();
+
+      // Viền nhấn màu vàng kim
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = Math.max(2, Math.round(width * 0.004));
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+      ctx.stroke();
+
+      // Vẽ chữ trắng sắc nét
+      ctx.fillStyle = '#ffffff';
+      lines.forEach((line, idx) => {
+        const y = boxY + padY + lineHeight * (idx + 0.5);
+        ctx.fillText(line, width / 2, y);
+      });
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      await ffmpeg.writeFile('title_overlay.png', bytes);
+    }
+
+    async function prepareSfxFile(sfxFile) {
+      if (sfxFile) {
+        await writeBrowserFile(sfxFile, 'sfx_raw.audio');
+        await ffmpeg.exec([
+          '-y', '-i', 'sfx_raw.audio',
+          '-t', '0.6', '-ar', '48000', '-ac', '2', 'sfx_ready.wav'
+        ]);
+        await safeDelete('sfx_raw.audio');
+      } else {
+        // Tạo âm thanh swoosh chuyển cảnh tích hợp bằng bộ lọc nhiễu hồng FFmpeg
+        await ffmpeg.exec([
+          '-y', '-f', 'lavfi',
+          '-i', 'anoisesrc=d=0.24:c=pink:r=48000:a=0.35',
+          '-af', 'bandpass=f=850:width_type=h:w=550,afade=t=in:ss=0:d=0.07,afade=t=out:st=0.11:d=0.13',
+          '-ac', '2', 'sfx_ready.wav'
+        ]);
+      }
+    }
+
+    async function normalizeClip(inName, outName, targetW, targetH, colorFilter = '', extraFilters = '') {
       const info = await probeMedia(inName);
-      const vf = `scale=${targetW}:${targetH}:force_original_aspect_ratio=increase,crop=${targetW}:${targetH},fps=30,format=yuv420p`;
+      const vfParts = [
+        `scale=${targetW}:${targetH}:force_original_aspect_ratio=increase`,
+        `crop=${targetW}:${targetH}`,
+        'fps=30'
+      ];
+      if (extraFilters) vfParts.push(extraFilters);
+      if (colorFilter) vfParts.push(colorFilter);
+      vfParts.push('format=yuv420p');
 
       const args = ['-y', '-i', inName];
       if (!info.hasAudio) {
         args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
       }
       args.push(
-        '-vf', vf,
+        '-vf', vfParts.join(','),
         '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
         '-c:a', 'aac', '-ar', '48000', '-ac', '2'
       );
@@ -305,7 +554,9 @@
       return await probeMedia(outName);
     }
 
-    async function cutSilences(normName, outName, duration, noiseDb, minSilence) {
+    async function processTalkingAroll(normName, outName, duration, opts) {
+      const { noiseDb, minSilence, punchZoom, speed, colorFilter, targetW, targetH } = opts;
+
       logBuffer = [];
       captureLogs = true;
       await ffmpeg.exec([
@@ -333,221 +584,475 @@
         rawKeeps.push([Math.max(0, cursor - pad), duration]);
       }
 
-      const keeps = [];
+      const merged = [];
       for (const seg of rawKeeps) {
         if (seg[1] - seg[0] < 0.15) continue;
-        if (keeps.length && seg[0] <= keeps[keeps.length - 1][1]) {
-          keeps[keeps.length - 1][1] = Math.max(keeps[keeps.length - 1][1], seg[1]);
+        if (merged.length && seg[0] <= merged[merged.length - 1][1]) {
+          merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], seg[1]);
         } else {
-          keeps.push(seg);
+          merged.push(seg);
         }
       }
 
-      if (keeps.length === 0 || (keeps.length === 1 && keeps[0][0] <= 0.1 && keeps[0][1] >= duration - 0.1)) {
-        const data = await ffmpeg.readFile(normName);
-        await ffmpeg.writeFile(outName, data);
-        return [{ start: 0, end: Number(duration.toFixed(3)) }];
+      const baseSegments = merged.length > 0 ? merged : [[0, duration]];
+
+      // Chia nhỏ các đoạn nói dài > 3.8s để hiệu ứng Zoom nhịp hoạt động đều đặn
+      const chunks = [];
+      for (const [st, en] of baseSegments) {
+        let cur = st;
+        while (punchZoom && (en - cur) > 3.8) {
+          chunks.push([cur, cur + 3.0]);
+          cur += 3.0;
+        }
+        if (en - cur >= 0.15) {
+          chunks.push([cur, en]);
+        }
       }
 
+      const zoomW = Math.round(targetW * 1.08);
+      const zoomH = Math.round(targetH * 1.08);
       const lines = [];
       const concatTags = [];
-      keeps.forEach(([st, en], idx) => {
-        lines.push(`[0:v]trim=start=${st.toFixed(3)}:end=${en.toFixed(3)},setpts=PTS-STARTPTS[v${idx}]`);
+
+      chunks.forEach(([st, en], idx) => {
+        const isZoomed = punchZoom && (idx % 2 === 1);
+        const zoomChain = isZoomed ? `,scale=${zoomW}:${zoomH},crop=${targetW}:${targetH}` : '';
+        lines.push(`[0:v]trim=start=${st.toFixed(3)}:end=${en.toFixed(3)},setpts=PTS-STARTPTS${zoomChain}[v${idx}]`);
         lines.push(`[0:a]atrim=start=${st.toFixed(3)}:end=${en.toFixed(3)},asetpts=PTS-STARTPTS[a${idx}]`);
         concatTags.push(`[v${idx}][a${idx}]`);
       });
-      lines.push(`${concatTags.join('')}concat=n=${keeps.length}:v=1:a=1[vout][aout]`);
+
+      lines.push(`${concatTags.join('')}concat=n=${chunks.length}:v=1:a=1[v_cat][a_cat]`);
+
+      let vTail = '[v_cat]';
+      const postVFilters = [];
+      if (speed !== 1.0) postVFilters.push(`setpts=PTS/${speed.toFixed(2)}`);
+      if (colorFilter) postVFilters.push(colorFilter);
+
+      if (postVFilters.length > 0) {
+        lines.push(`[v_cat]${postVFilters.join(',')}[v_out]`);
+        vTail = '[v_out]';
+      }
+
+      let aTail = '[a_cat]';
+      if (speed !== 1.0) {
+        lines.push(`[a_cat]atempo=${speed.toFixed(2)}[a_out]`);
+        aTail = '[a_out]';
+      }
 
       await ffmpeg.exec([
         '-y', '-i', normName,
         '-filter_complex', lines.join(';'),
-        '-map', '[vout]', '-map', '[aout]',
+        '-map', vTail, '-map', aTail,
         '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
         '-c:a', 'aac', '-ar', '48000', '-ac', '2',
         outName
       ]);
 
-      return keeps.map(([s, e]) => ({ start: Number(s.toFixed(3)), end: Number(e.toFixed(3)) }));
+      return chunks.map(([s, e], i) => ({
+        start: Number(s.toFixed(3)),
+        end: Number(e.toFixed(3)),
+        zoom: punchZoom && (i % 2 === 1) ? '1.08x' : '1.0x'
+      }));
     }
 
-    async function startBuild() {
-      const rawFile = document.getElementById('rawInput').files[0];
-      if (!rawFile) {
-        alert('Vui lòng chọn Video thô chính (A-roll) trước.');
-        return;
+    async function appendHookOutroAndTitle(mainBodyFile, outFile, opts) {
+      const { hookFile, outroFile, hookTitleText, targetW, targetH, colorFilter } = opts;
+      const parts = [];
+
+      if (hookFile) {
+        await writeBrowserFile(hookFile, 'hook_raw.mp4');
+        await normalizeClip('hook_raw.mp4', 'hook_norm.mp4', targetW, targetH, colorFilter);
+        await safeDelete('hook_raw.mp4');
+        parts.push('hook_norm.mp4');
       }
 
-      const btn = document.getElementById('runBtn');
-      btn.disabled = true;
-      document.getElementById('logBox').innerHTML = '';
+      parts.push(mainBodyFile);
+
+      if (outroFile) {
+        await writeBrowserFile(outroFile, 'outro_raw.mp4');
+        await normalizeClip('outro_raw.mp4', 'outro_norm.mp4', targetW, targetH, colorFilter);
+        await safeDelete('outro_raw.mp4');
+        parts.push('outro_norm.mp4');
+      }
+
+      const hasTitle = hookTitleText.trim().length > 0;
+      if (hasTitle) {
+        await createTitleOverlayPNG(hookTitleText, targetW, targetH);
+      }
+
+      if (parts.length === 1 && !hasTitle) {
+        const data = await ffmpeg.readFile(mainBodyFile);
+        await ffmpeg.writeFile(outFile, data);
+      } else {
+        const cmd = ['-y'];
+        const tags = [];
+        parts.forEach((p, i) => {
+          cmd.push('-i', p);
+          tags.push(`[${i}:v][${i}:a]`);
+        });
+
+        let titleIdx = null;
+        if (hasTitle) {
+          titleIdx = parts.length;
+          cmd.push('-i', 'title_overlay.png');
+        }
+
+        const filters = [];
+        let vMap = '[0:v]';
+        let aMap = '[0:a]';
+
+        if (parts.length > 1) {
+          filters.push(`${tags.join('')}concat=n=${parts.length}:v=1:a=1[v_cat][a_cat]`);
+          vMap = '[v_cat]';
+          aMap = '[a_cat]';
+        }
+
+        if (hasTitle) {
+          filters.push(`${vMap}[${titleIdx}:v]overlay=0:0:enable='between(t,0.15,3.65)':eof_action=pass[v_titled]`);
+          vMap = '[v_titled]';
+        }
+
+        cmd.push(
+          '-filter_complex', filters.join(';'),
+          '-map', vMap, '-map', aMap,
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+          '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+          outFile
+        );
+        await ffmpeg.exec(cmd);
+      }
+
+      for (const p of parts) await safeDelete(p);
+      if (hasTitle) await safeDelete('title_overlay.png');
+    }
+
+    async function runTalkingMode(commonOpts) {
+      const rawFile = document.getElementById('rawInput').files[0];
+      if (!rawFile) throw new Error('Vui lòng chọn Video thô chính (A-roll) trước.');
 
       const brollFiles = Array.from(document.getElementById('brollInput').files);
-      const hookFile = document.getElementById('hookInput').files[0] || null;
-      const outroFile = document.getElementById('outroInput').files[0] || null;
-      const bgmFile = document.getElementById('bgmInput').files[0] || null;
-
-      const [targetW, targetH] = document.getElementById('resSelect').value.split('x').map(Number);
       const noiseDb = parseFloat(document.getElementById('noiseDb').value);
       const minSilence = parseFloat(document.getElementById('minSilence').value);
       const brollInterval = parseFloat(document.getElementById('brollInterval').value);
       const brollDuration = parseFloat(document.getElementById('brollDuration').value);
-      const bgmVol = parseFloat(document.getElementById('bgmVol').value);
+      const punchZoom = document.getElementById('punchZoomToggle').checked;
+      const autoSfx = document.getElementById('autoSfxToggle').checked;
+      const sfxFile = document.getElementById('sfxInput').files[0] || null;
+
+      // 1. Chuẩn hóa video thô
+      setProgress(16, 'Bước 1/5: Chuẩn hóa video thô đầu vào...');
+      await writeBrowserFile(rawFile, 'raw_in.mp4');
+      const rawInfo = await normalizeClip('raw_in.mp4', 'raw_norm.mp4', commonOpts.targetW, commonOpts.targetH);
+      await safeDelete('raw_in.mp4');
+
+      // 2. Cắt im lặng + Zoom nhịp + Chỉnh màu + Tốc độ
+      setProgress(35, 'Bước 2/5: Cắt khoảng lặng, tạo nhịp Zoom và chỉnh màu...');
+      const segments = await processTalkingAroll('raw_norm.mp4', 'aroll_pro.mp4', rawInfo.duration, {
+        noiseDb, minSilence, punchZoom,
+        speed: commonOpts.speed,
+        colorFilter: commonOpts.colorFilter,
+        targetW: commonOpts.targetW,
+        targetH: commonOpts.targetH
+      });
+      await safeDelete('raw_norm.mp4');
+      const bodyDur = (await probeMedia('aroll_pro.mp4')).duration;
+
+      // 3. Chuẩn hóa B-roll
+      setProgress(52, 'Bước 3/5: Chuẩn hóa màu sắc & kích thước kho B-roll...');
+      const brollPlan = [];
+      const uniqueNormCache = new Map();
+
+      if (brollFiles.length > 0 && brollInterval > 0) {
+        let t = 2.2;
+        let idx = 0;
+        while (t + 0.9 < bodyDur) {
+          const fileIdx = idx % brollFiles.length;
+          const fileObj = brollFiles[fileIdx];
+          const normName = `br_norm_${fileIdx}.mp4`;
+
+          if (!uniqueNormCache.has(fileIdx)) {
+            const tmpIn = `br_raw_${fileIdx}.mp4`;
+            await writeBrowserFile(fileObj, tmpIn);
+            const info = await normalizeClip(tmpIn, normName, commonOpts.targetW, commonOpts.targetH, commonOpts.colorFilter);
+            await safeDelete(tmpIn);
+            uniqueNormCache.set(fileIdx, { normName, duration: info.duration });
+          }
+
+          const clipDur = uniqueNormCache.get(fileIdx).duration;
+          const actualDur = Math.min(brollDuration, clipDur, bodyDur - t);
+          if (actualDur >= 0.8) {
+            brollPlan.push({
+              clip_name: fileObj.name,
+              virtual_file: normName,
+              start: Number(t.toFixed(3)),
+              end: Number((t + actualDur).toFixed(3)),
+              duration: Number(actualDur.toFixed(3))
+            });
+          }
+          t += brollInterval;
+          idx++;
+        }
+      }
+
+      // 4. Đè B-roll + Chèn tiếng SFX chuyển cảnh + Trộn nhạc nền ducking
+      setProgress(70, 'Bước 4/5: Ghép B-roll, chèn tiếng SFX và cân bằng âm thanh...');
+      const uniqueFilesList = Array.from(uniqueNormCache.values()).map(v => v.normName);
+      const fileToInputIdx = new Map();
+      const bodyCmd = ['-y', '-i', 'aroll_pro.mp4'];
+
+      uniqueFilesList.forEach((fname, i) => {
+        bodyCmd.push('-i', fname);
+        fileToInputIdx.set(fname, i + 1);
+      });
+
+      let nextIdx = 1 + uniqueFilesList.length;
+      let sfxIdx = null;
+      const useSfx = autoSfx && brollPlan.length > 0;
+      if (useSfx) {
+        await prepareSfxFile(sfxFile);
+        sfxIdx = nextIdx++;
+        bodyCmd.push('-i', 'sfx_ready.wav');
+      }
+
+      let bgmIdx = null;
+      if (commonOpts.bgmFile) {
+        await writeBrowserFile(commonOpts.bgmFile, 'bgm_in.audio');
+        bgmIdx = nextIdx++;
+        bodyCmd.push('-stream_loop', '-1', '-i', 'bgm_in.audio');
+      }
+
+      const filters = [];
+      let currV = '[0:v]';
+      brollPlan.forEach((item, i) => {
+        const inIdx = fileToInputIdx.get(item.virtual_file);
+        const st = item.start.toFixed(3);
+        const en = item.end.toFixed(3);
+        const dur = item.duration.toFixed(3);
+        filters.push(`[${inIdx}:v]trim=0:${dur},setpts=PTS-STARTPTS+${st}/TB[br${i}]`);
+        filters.push(`${currV}[br${i}]overlay=0:0:enable='between(t,${st},${en})':eof_action=pass[v${i}]`);
+        currV = `[v${i}]`;
+      });
+
+      filters.push('[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[voice_norm]');
+      let voiceBus = '[voice_norm]';
+
+      if (useSfx) {
+        const splitLabels = brollPlan.map((_, i) => `[sfx_s${i}]`).join('');
+        filters.push(`[${sfxIdx}:a]asplit=${brollPlan.length}${splitLabels}`);
+        const delayedTags = [];
+        brollPlan.forEach((item, i) => {
+          const delayMs = Math.round(item.start * 1000);
+          filters.push(`[sfx_s${i}]adelay=${delayMs}|${delayMs},volume=0.55[sfx_d${i}]`);
+          delayedTags.push(`[sfx_d${i}]`);
+        });
+        filters.push(`[voice_norm]${delayedTags.join('')}amix=inputs=${1 + brollPlan.length}:duration=first:normalize=0[voice_sfx]`);
+        voiceBus = '[voice_sfx]';
+      }
+
+      let audioMap = voiceBus;
+      if (bgmIdx !== null) {
+        const rawBus = voiceBus.slice(1, -1);
+        filters.push(`[${rawBus}]asplit=2[v_main][v_sc]`);
+        filters.push(`[${bgmIdx}:a]volume=${commonOpts.bgmVol.toFixed(2)}[bgm_low]`);
+        filters.push('[bgm_low][v_sc]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[bgm_duck]');
+        filters.push('[v_main][bgm_duck]amix=inputs=2:duration=first:normalize=0[a_final]');
+        audioMap = '[a_final]';
+      }
+
+      bodyCmd.push(
+        '-filter_complex', filters.join(';'),
+        '-map', currV, '-map', audioMap,
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+        '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+        'body_assembled.mp4'
+      );
+      await ffmpeg.exec(bodyCmd);
+
+      await safeDelete('aroll_pro.mp4');
+      if (useSfx) await safeDelete('sfx_ready.wav');
+      if (bgmIdx !== null) await safeDelete('bgm_in.audio');
+      for (const fname of uniqueFilesList) await safeDelete(fname);
+
+      // 5. Nối Hook, Outro & Tiêu đề Hook 3.5 giây đầu
+      setProgress(88, 'Bước 5/5: Hoàn thiện Hook, Outro và lớp tiêu đề...');
+      await appendHookOutroAndTitle('body_assembled.mp4', 'final_output.mp4', commonOpts);
+
+      return {
+        mode: 'talking_aroll_broll',
+        resolution: `${commonOpts.targetW}x${commonOpts.targetH}`,
+        color_preset: commonOpts.colorPreset,
+        speed: `${commonOpts.speed}x`,
+        punch_zoom: punchZoom,
+        auto_sfx: useSfx,
+        hook_title: commonOpts.hookTitleText || null,
+        kept_speech_segments: segments,
+        broll_overlays: brollPlan.map(({ virtual_file, ...rest }) => rest)
+      };
+    }
+
+    async function runMontageMode(commonOpts) {
+      const clips = Array.from(document.getElementById('montageInput').files);
+      if (clips.length < 2) throw new Error('Chế độ Highlight cần chọn ít nhất 2 clip video có sẵn.');
+
+      const sliceDur = parseFloat(document.getElementById('clipSliceDur').value);
+      const xfadeType = document.getElementById('xfadeType').value;
+      const keepAudioMode = document.getElementById('keepClipAudio').value;
+
+      setProgress(20, `Bước 1/4: Đang trích xuất đoạn đẹp nhất từ ${clips.length} clip...`);
+      const preparedClips = [];
+      const zoomW = Math.round(commonOpts.targetW * 1.06);
+      const zoomH = Math.round(commonOpts.targetH * 1.06);
+
+      for (let i = 0; i < clips.length; i++) {
+        const rawTmp = `m_raw_${i}.mp4`;
+        const normTmp = `m_clip_${i}.mp4`;
+        await writeBrowserFile(clips[i], rawTmp);
+        const info = await probeMedia(rawTmp);
+
+        const actualLen = Math.min(sliceDur, Math.max(0.8, info.duration));
+        const startAt = Math.max(0, (info.duration - actualLen) / 2);
+
+        const vfParts = [
+          `scale=${zoomW}:${zoomH}:force_original_aspect_ratio=increase`,
+          `crop=${commonOpts.targetW}:${commonOpts.targetH}`,
+          'fps=30'
+        ];
+        if (commonOpts.speed !== 1.0) vfParts.push(`setpts=PTS/${commonOpts.speed.toFixed(2)}`);
+        if (commonOpts.colorFilter) vfParts.push(commonOpts.colorFilter);
+        vfParts.push('format=yuv420p');
+
+        const args = ['-y', '-ss', startAt.toFixed(3), '-t', actualLen.toFixed(3), '-i', rawTmp];
+        if (!info.hasAudio) {
+          args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
+        }
+        args.push(
+          '-vf', vfParts.join(','),
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+          '-c:a', 'aac', '-ar', '48000', '-ac', '2'
+        );
+        if (!info.hasAudio) {
+          args.push('-map', '0:v:0', '-map', '1:a:0', '-shortest');
+        } else {
+          args.push('-map', '0:v:0', '-map', '0:a:0');
+        }
+        args.push(normTmp);
+
+        await ffmpeg.exec(args);
+        await safeDelete(rawTmp);
+
+        const finalInfo = await probeMedia(normTmp);
+        preparedClips.push({
+          name: clips[i].name,
+          file: normTmp,
+          source_start: Number(startAt.toFixed(2)),
+          duration: finalInfo.duration
+        });
+      }
+
+      setProgress(55, 'Bước 2/4: Đang nối các clip bằng hiệu ứng chuyển cảnh mượt...');
+      const cmd = ['-y'];
+      preparedClips.forEach(c => cmd.push('-i', c.file));
+
+      let bgmIdx = null;
+      if (commonOpts.bgmFile) {
+        await writeBrowserFile(commonOpts.bgmFile, 'bgm_in.audio');
+        bgmIdx = preparedClips.length;
+        cmd.push('-stream_loop', '-1', '-i', 'bgm_in.audio');
+      }
+
+      const filters = [];
+      const transDur = 0.35;
+      let currV = '[0:v]';
+      let timelinePos = preparedClips[0].duration;
+
+      for (let i = 1; i < preparedClips.length; i++) {
+        const safeTrans = Math.min(transDur, preparedClips[i].duration * 0.4, timelinePos * 0.4);
+        const offset = Math.max(0.1, timelinePos - safeTrans);
+        const outTag = `[vx${i}]`;
+        filters.push(`${currV}[${i}:v]xfade=transition=${xfadeType}:duration=${safeTrans.toFixed(3)}:offset=${offset.toFixed(3)}${outTag}`);
+        currV = outTag;
+        timelinePos = offset + preparedClips[i].duration;
+      }
+
+      // Ghép âm thanh gốc các clip
+      const aTags = preparedClips.map((_, i) => `[${i}:a]`).join('');
+      filters.push(`${aTags}concat=n=${preparedClips.length}:v=0:a=1[raw_amb]`);
+
+      let audioMap = '[raw_amb]';
+      if (bgmIdx !== null) {
+        if (keepAudioMode === 'mute') {
+          filters.push(`[${bgmIdx}:a]volume=${commonOpts.bgmVol.toFixed(2)}[a_final]`);
+          audioMap = '[a_final]';
+        } else {
+          filters.push('[raw_amb]volume=0.25[amb_low]');
+          filters.push(`[${bgmIdx}:a]volume=${commonOpts.bgmVol.toFixed(2)}[bgm_set]`);
+          filters.push('[amb_low][bgm_set]amix=inputs=2:duration=first:normalize=0[a_final]');
+          audioMap = '[a_final]';
+        }
+      } else if (keepAudioMode === 'mute') {
+        filters.push('[raw_amb]volume=0[a_silent]');
+        audioMap = '[a_silent]';
+      }
+
+      cmd.push(
+        '-filter_complex', filters.join(';'),
+        '-map', currV, '-map', audioMap,
+        '-t', timelinePos.toFixed(3),
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+        '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+        'montage_body.mp4'
+      );
+      await ffmpeg.exec(cmd);
+
+      for (const c of preparedClips) await safeDelete(c.file);
+      if (bgmIdx !== null) await safeDelete('bgm_in.audio');
+
+      setProgress(85, 'Bước 3/4: Đang gắn Hook, Outro và lớp tiêu đề...');
+      await appendHookOutroAndTitle('montage_body.mp4', 'final_output.mp4', commonOpts);
+
+      return {
+        mode: 'highlight_montage',
+        resolution: `${commonOpts.targetW}x${commonOpts.targetH}`,
+        color_preset: commonOpts.colorPreset,
+        transition: xfadeType,
+        hook_title: commonOpts.hookTitleText || null,
+        selected_highlights: preparedClips.map(({ file, ...rest }) => rest)
+      };
+    }
+
+    async function startBuild() {
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      document.getElementById('logBox').innerHTML = '';
+
+      const [targetW, targetH] = document.getElementById('resSelect').value.split('x').map(Number);
+      const colorPreset = document.getElementById('colorPreset').value;
+      const commonOpts = {
+        targetW,
+        targetH,
+        colorPreset,
+        colorFilter: getColorFilter(colorPreset),
+        speed: parseFloat(document.getElementById('speedSelect').value),
+        hookTitleText: document.getElementById('hookTitleText').value,
+        hookFile: document.getElementById('hookInput').files[0] || null,
+        outroFile: document.getElementById('outroInput').files[0] || null,
+        bgmFile: document.getElementById('bgmInput').files[0] || null,
+        bgmVol: parseFloat(document.getElementById('bgmVol').value)
+      };
 
       try {
         await ensureFFmpeg();
 
-        // 1. Chuẩn hóa video thô
-        setProgress(18, 'Bước 1/5: Đang chuẩn hóa video thô A-roll...');
-        await writeBrowserFile(rawFile, 'raw_in.mp4');
-        const rawNormInfo = await normalizeClip('raw_in.mp4', 'raw_norm.mp4', targetW, targetH);
-        await safeDelete('raw_in.mp4');
+        const timeline = currentMode === 'talking'
+          ? await runTalkingMode(commonOpts)
+          : await runMontageMode(commonOpts);
 
-        // 2. Cắt khoảng lặng
-        setProgress(36, 'Bước 2/5: Đang quét và cắt bỏ khoảng lặng...');
-        const speechSegments = await cutSilences('raw_norm.mp4', 'aroll_clean.mp4', rawNormInfo.duration, noiseDb, minSilence);
-        await safeDelete('raw_norm.mp4');
-        const bodyInfo = await probeMedia('aroll_clean.mp4');
-        const bodyDur = bodyInfo.duration;
-
-        // 3. Lập kế hoạch & chuẩn hóa các clip B-roll cần dùng
-        setProgress(52, 'Bước 3/5: Đang chuẩn hóa và xếp lịch B-roll...');
-        const brollPlan = [];
-        const uniqueNormCache = new Map();
-
-        if (brollFiles.length > 0 && brollInterval > 0) {
-          let t = 2.5;
-          let idx = 0;
-          while (t + 1.0 < bodyDur) {
-            const fileIdx = idx % brollFiles.length;
-            const fileObj = brollFiles[fileIdx];
-            let normName = `br_norm_${fileIdx}.mp4`;
-            let clipDur = 0;
-
-            if (!uniqueNormCache.has(fileIdx)) {
-              const tmpIn = `br_raw_${fileIdx}.mp4`;
-              await writeBrowserFile(fileObj, tmpIn);
-              const info = await normalizeClip(tmpIn, normName, targetW, targetH);
-              await safeDelete(tmpIn);
-              uniqueNormCache.set(fileIdx, { normName, duration: info.duration });
-            }
-            clipDur = uniqueNormCache.get(fileIdx).duration;
-
-            const actualDur = Math.min(brollDuration, clipDur, bodyDur - t);
-            if (actualDur >= 0.8) {
-              brollPlan.push({
-                clip_name: fileObj.name,
-                virtual_file: normName,
-                start: Number(t.toFixed(3)),
-                end: Number((t + actualDur).toFixed(3)),
-                duration: Number(actualDur.toFixed(3))
-              });
-            }
-            t += brollInterval;
-            idx++;
-          }
-        }
-
-        // 4. Đè B-roll lên thân bài & trộn nhạc nền (audio ducking)
-        setProgress(70, 'Bước 4/5: Đang ghép lớp B-roll và trộn nhạc nền...');
-        const uniqueFilesList = Array.from(uniqueNormCache.values()).map(v => v.normName);
-        const fileToInputIdx = new Map();
-        const bodyCmd = ['-y', '-i', 'aroll_clean.mp4'];
-
-        uniqueFilesList.forEach((fname, i) => {
-          bodyCmd.push('-i', fname);
-          fileToInputIdx.set(fname, i + 1);
-        });
-
-        let bgmInputIdx = null;
-        if (bgmFile) {
-          await writeBrowserFile(bgmFile, 'bgm_in.audio');
-          bgmInputIdx = 1 + uniqueFilesList.length;
-          bodyCmd.push('-stream_loop', '-1', '-i', 'bgm_in.audio');
-        }
-
-        const filters = [];
-        filters.push('[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[voice_norm]');
-
-        let currV = '[0:v]';
-        brollPlan.forEach((item, i) => {
-          const inIdx = fileToInputIdx.get(item.virtual_file);
-          const st = item.start.toFixed(3);
-          const en = item.end.toFixed(3);
-          const dur = item.duration.toFixed(3);
-          filters.push(`[${inIdx}:v]trim=0:${dur},setpts=PTS-STARTPTS+${st}/TB[br${i}]`);
-          filters.push(`${currV}[br${i}]overlay=0:0:enable='between(t,${st},${en})':eof_action=pass[v${i}]`);
-          currV = `[v${i}]`;
-        });
-
-        let audioMap = '[voice_norm]';
-        if (bgmFile) {
-          filters.push('[voice_norm]asplit=2[v_main][v_sc]');
-          filters.push(`[${bgmInputIdx}:a]volume=${bgmVol.toFixed(2)}[bgm_low]`);
-          filters.push('[bgm_low][v_sc]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[bgm_duck]');
-          filters.push('[v_main][bgm_duck]amix=inputs=2:duration=first:dropout_transition=2[a_final]');
-          audioMap = '[a_final]';
-        }
-
-        bodyCmd.push(
-          '-filter_complex', filters.join(';'),
-          '-map', currV, '-map', audioMap,
-          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
-          '-c:a', 'aac', '-ar', '48000', '-ac', '2',
-          'body_final.mp4'
-        );
-        await ffmpeg.exec(bodyCmd);
-
-        // Giải phóng RAM trung gian
-        await safeDelete('aroll_clean.mp4');
-        await safeDelete('bgm_in.audio');
-        for (const fname of uniqueFilesList) await safeDelete(fname);
-
-        // 5. Nối Hook + Thân bài + Outro
-        setProgress(88, 'Bước 5/5: Đang nối Hook, Thân bài và Outro thành phẩm...');
-        const concatParts = [];
-        if (hookFile) {
-          await writeBrowserFile(hookFile, 'hook_raw.mp4');
-          await normalizeClip('hook_raw.mp4', 'hook_norm.mp4', targetW, targetH);
-          await safeDelete('hook_raw.mp4');
-          concatParts.push('hook_norm.mp4');
-        }
-        concatParts.push('body_final.mp4');
-        if (outroFile) {
-          await writeBrowserFile(outroFile, 'outro_raw.mp4');
-          await normalizeClip('outro_raw.mp4', 'outro_norm.mp4', targetW, targetH);
-          await safeDelete('outro_raw.mp4');
-          concatParts.push('outro_norm.mp4');
-        }
-
-        if (concatParts.length === 1) {
-          const singleData = await ffmpeg.readFile('body_final.mp4');
-          await ffmpeg.writeFile('final_output.mp4', singleData);
-        } else {
-          const concatCmd = ['-y'];
-          const tags = [];
-          concatParts.forEach((p, i) => {
-            concatCmd.push('-i', p);
-            tags.push(`[${i}:v][${i}:a]`);
-          });
-          concatCmd.push(
-            '-filter_complex', `${tags.join('')}concat=n=${concatParts.length}:v=1:a=1[v][a]`,
-            '-map', '[v]', '-map', '[a]',
-            '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
-            '-c:a', 'aac', '-ar', '48000', '-ac', '2',
-            'final_output.mp4'
-          );
-          await ffmpeg.exec(concatCmd);
-        }
-
-        for (const p of concatParts) await safeDelete(p);
-
-        // Đọc file thành phẩm ra trình duyệt
+        setProgress(97, 'Đang xuất tệp thành phẩm ra trình duyệt...');
         const outData = await ffmpeg.readFile('final_output.mp4');
         await safeDelete('final_output.mp4');
 
-        const videoBlob = new Blob([outData.buffer], { type: 'video/mp4' });
-        const videoUrl = URL.createObjectURL(videoBlob);
-
+        const videoUrl = URL.createObjectURL(new Blob([outData.buffer], { type: 'video/mp4' }));
         const preview = document.getElementById('previewVideo');
         preview.src = videoUrl;
         preview.style.display = 'block';
@@ -557,22 +1062,14 @@
         dlLink.href = videoUrl;
         document.getElementById('actionBtns').style.display = 'grid';
 
-        latestTimeline = {
-          resolution: `${targetW}x${targetH}`,
-          hook: hookFile ? hookFile.name : null,
-          outro: outroFile ? outroFile.name : null,
-          bgm: bgmFile ? bgmFile.name : null,
-          raw_kept_segments: speechSegments,
-          body_duration_sec: Number(bodyDur.toFixed(2)),
-          broll_overlays: brollPlan.map(({ virtual_file, ...rest }) => rest)
-        };
-        document.getElementById('jsonOutput').textContent = JSON.stringify(latestTimeline, null, 2);
+        latestTimeline = timeline;
+        document.getElementById('jsonOutput').textContent = JSON.stringify(timeline, null, 2);
 
-        setProgress(100, 'Hoàn tất! Video đã sẵn sàng để xem trước và tải về.');
-        appendLog('Xuất video thành công.');
+        setProgress(100, 'Hoàn tất! Video đã sẵn sàng để xem và tải về.');
+        appendLog('Hoàn tất xuất video.');
       } catch (err) {
         console.error(err);
-        setProgress(0, 'Xảy ra lỗi: ' + err.message);
+        setProgress(0, 'Lỗi xử lý: ' + err.message);
         appendLog('LỖI: ' + err.message);
       } finally {
         btn.disabled = false;
