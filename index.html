@@ -1,667 +1,594 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Phàm Nhân Tu Tiên 3D - Siêu Phẩm Đối Kháng</title>
-  
-  <!-- Three.js Core & GLTF Loader -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  
-  <!-- Postprocessing: Unreal Bloom Effect -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Video Assembler (Web Edition)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-    body { background-color: #010408; overflow: hidden; height: 100vh; font-family: 'Cinzel', 'Segoe UI', serif; }
-    #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; }
-    
-    /* Giao Diện Game Đẳng Cấp Tiên Hiệp */
-    .hud-layer { position: absolute; pointer-events: none; z-index: 10; width: 100%; height: 100%; }
-
-    /* Thanh máu Boss (Phía trên cùng) */
-    #boss-container {
-      position: absolute; top: 25px; left: 50%; transform: translateX(-50%);
-      width: 580px; text-align: center;
+    :root {
+      --bg: #0b0e14;
+      --card: #141923;
+      --card-2: #10141d;
+      --line: #252d3d;
+      --text: #eef2f8;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --warn: #f59e0b;
     }
-    .boss-name {
-      font-size: 16px; font-weight: bold; color: #f87171; letter-spacing: 3px;
-      text-transform: uppercase; margin-bottom: 6px; text-shadow: 0 0 10px #ef4444;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.45; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .pill { font-size: 12px; padding: 5px 12px; border-radius: 99px; background: #1e293b; color: #93c5fd; border: 1px solid #334155; }
+    .grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .section-title { font-size: 15px; font-weight: 600; margin: 0 0 14px; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
+    .file-box { background: var(--card-2); border: 1px dashed #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .file-box label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #e2e8f0; }
+    .file-box small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+    input[type="file"] { width: 100%; font-size: 13px; color: var(--muted); }
+    input[type="file"]::file-selector-button {
+      background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-right: 10px; font-size: 12px;
     }
-    .boss-bar-bg {
-      width: 100%; height: 14px; background: rgba(15, 23, 42, 0.85);
-      border: 1.5px solid #7f1d1d; border-radius: 7px; overflow: hidden;
-      box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input[type="number"], select {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 13px;
     }
-    #boss-hp-fill {
-      width: 100%; height: 100%; background: linear-gradient(90deg, #991b1b, #ef4444);
-      transition: width 0.15s ease-out; box-shadow: 0 0 12px #ef4444;
+    button.primary {
+      width: 100%; padding: 13px; border: 0; border-radius: 10px;
+      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s; margin-top: 6px;
     }
-
-    /* Thanh Chỉ Số Nhân Vật (Góc dưới bên trái) */
-    #player-stats {
-      position: absolute; bottom: 30px; left: 30px; width: 320px;
-      background: rgba(4, 9, 20, 0.75); border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 16px; border-radius: 8px; backdrop-filter: blur(8px);
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .progress-wrap { margin-top: 14px; display: none; }
+    .progress-bar { width: 100%; height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.25s; }
+    .status-text { font-size: 13px; color: #cbd5e1; margin-top: 8px; }
+    video { width: 100%; max-height: 460px; border-radius: 10px; background: #000; display: none; margin-bottom: 12px; }
+    .actions { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .btn-dl {
+      display: block; text-align: center; padding: 10px; border-radius: 8px;
+      background: var(--success); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600;
     }
-    .player-title { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 10px; letter-spacing: 1px; }
-    .stat-row { display: flex; align-items: center; margin-bottom: 6px; font-size: 12px; gap: 8px; }
-    .stat-label { width: 75px; color: #94a3b8; font-weight: 600; }
-    .stat-bar { flex: 1; height: 10px; background: #0f172a; border-radius: 5px; overflow: hidden; border: 1px solid #334155; }
-    .fill { height: 100%; width: 100%; transition: width 0.1s; }
-    #hp-bar { background: linear-gradient(90deg, #dc2626, #ef4444); }
-    #mp-bar { background: linear-gradient(90deg, #0284c7, #38bdf8); }
-    #sense-bar { background: linear-gradient(90deg, #7c3aed, #c084fc); }
-
-    /* Hướng dẫn thao tác */
-    #skill-deck {
-      position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 12px;
+    .btn-json {
+      padding: 10px; border-radius: 8px; background: #1e293b; color: #e2e8f0;
+      border: 1px solid #334155; cursor: pointer; font-size: 13px; font-weight: 600;
     }
-    .deck-item {
-      background: rgba(10, 17, 32, 0.85); border: 1px solid rgba(56, 189, 248, 0.25);
-      padding: 8px 16px; border-radius: 6px; text-align: center;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    pre {
+      background: var(--card-2); border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px; font-size: 12px; max-height: 220px; overflow: auto;
+      color: #93c5fd; margin: 0; white-space: pre-wrap; word-break: break-word;
     }
-    .deck-key { font-size: 11px; color: #38bdf8; font-weight: bold; display: block; }
-    .deck-name { font-size: 13px; color: #f1f5f9; font-weight: 600; }
-
-    /* Hồng tâm khóa mục tiêu */
-    #lock-reticle {
-      position: absolute; width: 44px; height: 44px; border: 2px dashed #ef4444;
-      border-radius: 50%; display: none; transform: translate(-50%, -50%);
-      animation: spinReticle 4s linear infinite; box-shadow: 0 0 10px #ef4444;
+    .log-box {
+      margin-top: 14px; background: #090c10; border: 1px solid var(--line);
+      border-radius: 8px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; color: #64748b; max-height: 130px; overflow-y: auto;
     }
-    @keyframes spinReticle { 100% { transform: translate(-50%, -50%) rotate(360deg); } }
-
-    /* Màn hình loading */
-    #loader {
-      position: absolute; width: 100%; height: 100%; background: #020408;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      z-index: 100; color: #38bdf8; font-size: 20px; letter-spacing: 2px;
+    .placeholder-box {
+      border: 1px dashed var(--line); border-radius: 10px; padding: 36px 20px;
+      text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px;
     }
-    .spinner {
-      width: 50px; height: 50px; border: 3px solid rgba(56, 189, 248, 0.2);
-      border-top-color: #38bdf8; border-radius: 50%; animation: spin 1s infinite linear;
-      margin-bottom: 20px;
-    }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+  <div class="container">
+    <header>
+      <h1>Auto Video Assembler</h1>
+      <span class="pill">Chạy trực tiếp trên trình duyệt • FFmpeg.wasm</span>
+    </header>
 
-  <div id="loader">
-    <div class="spinner"></div>
-    <div>Đang Tụ Linh Khí & Tải Mô Hình 3D...</div>
-  </div>
+    <div class="grid">
+      <!-- CỘT TRÁI: NGUYÊN LIỆU & CẤU HÌNH -->
+      <div class="card">
+        <div class="section-title">1. Nạp nguyên liệu đầu vào</div>
 
-  <div id="canvas-container"></div>
+        <div class="file-box">
+          <label>Video thô chính (A-roll - Bắt buộc)</label>
+          <input type="file" id="rawInput" accept="video/*" />
+          <small>Tự động cắt bỏ khoảng lặng và giữ lại mạch lời nói chính.</small>
+        </div>
 
-  <div class="hud-layer">
-    <!-- Boss HUD -->
-    <div id="boss-container">
-      <div class="boss-name">Cực Âm Tổ Sư (Nguyên Anh Kỳ)</div>
-      <div class="boss-bar-bg">
-        <div id="boss-hp-fill"></div>
+        <div class="file-box">
+          <label>Kho B-roll minh họa (Chọn nhiều clip cùng lúc)</label>
+          <input type="file" id="brollInput" accept="video/*" multiple />
+          <small id="brollInfo">Tự động chèn đè theo chu kỳ lên phần thân bài.</small>
+        </div>
+
+        <div class="row-2">
+          <div class="file-box">
+            <label>Clip Hook mở đầu (Tùy chọn)</label>
+            <input type="file" id="hookInput" accept="video/*" />
+          </div>
+          <div class="file-box">
+            <label>Clip Outro kết thúc (Tùy chọn)</label>
+            <input type="file" id="outroInput" accept="video/*" />
+          </div>
+        </div>
+
+        <div class="file-box">
+          <label>Nhạc nền BGM (Tùy chọn - Tự hạ tiếng khi nói)</label>
+          <input type="file" id="bgmInput" accept="audio/*" />
+        </div>
+
+        <div class="section-title" style="margin-top: 18px;">2. Thông số dựng tự động</div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Độ phân giải xuất (9:16)</label>
+            <select id="resSelect">
+              <option value="720x1280" selected>720 x 1280 (Khuyên dùng - Nhanh)</option>
+              <option value="1080x1920">1080 x 1920 (Full HD - Nặng máy)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Âm lượng nhạc nền (0.05 – 0.5)</label>
+            <input type="number" id="bgmVol" value="0.22" step="0.02" min="0.05" max="0.8" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Ngưỡng cắt im lặng (dB)</label>
+            <input type="number" id="noiseDb" value="-35" step="1" />
+          </div>
+          <div class="field">
+            <label>Im lặng tối thiểu để cắt (giây)</label>
+            <input type="number" id="minSilence" value="0.45" step="0.05" min="0.2" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Chu kỳ chèn B-roll (giây)</label>
+            <input type="number" id="brollInterval" value="4.5" step="0.5" min="1.5" />
+          </div>
+          <div class="field">
+            <label>Thời lượng mỗi B-roll (giây)</label>
+            <input type="number" id="brollDuration" value="2.5" step="0.5" min="0.8" />
+          </div>
+        </div>
+
+        <button class="primary" id="runBtn" onclick="startBuild()">Tự động lắp ghép & Xuất video</button>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="status-text" id="statusText">Đang khởi tạo...</div>
+        </div>
+
+        <div class="log-box" id="logBox">Sẵn sàng. Nhấn nút phía trên để bắt đầu xử lý ngay trên trình duyệt.</div>
+      </div>
+
+      <!-- CỘT PHẢI: XEM TRƯỚC & TIMELINE JSON -->
+      <div class="card">
+        <div class="section-title">3. Video thành phẩm & Timeline JSON</div>
+
+        <div class="placeholder-box" id="emptyPreview">
+          Video hoàn chỉnh sau khi cắt khoảng lặng, đắp B-roll và trộn nhạc sẽ hiển thị tại đây.
+        </div>
+
+        <video id="previewVideo" controls playsinline></video>
+
+        <div class="actions" id="actionBtns">
+          <a id="downloadVideo" class="btn-dl" download="video_thanh_pham.mp4">Tải video (.mp4)</a>
+          <button class="btn-json" onclick="downloadTimeline()">Tải timeline.json</button>
+        </div>
+
+        <div class="field">
+          <label>Bản thiết kế phân cảnh đã dựng (timeline.json)</label>
+          <pre id="jsonOutput">Chưa có dữ liệu.</pre>
+        </div>
       </div>
     </div>
-
-    <!-- Player HUD -->
-    <div id="player-stats">
-      <div class="player-title">Hàn Lập (Trúc Cơ Kỳ)</div>
-      <div class="stat-row">
-        <span class="stat-label">Khí Huyết</span>
-        <div class="stat-bar"><div id="hp-bar" class="fill"></div></div>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">Pháp Lực</span>
-        <div class="stat-bar"><div id="mp-bar" class="fill"></div></div>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">Thần Thức</span>
-        <div class="stat-bar"><div id="sense-bar" class="fill"></div></div>
-      </div>
-    </div>
-
-    <!-- Deck kỹ năng -->
-    <div id="skill-deck">
-      <div class="deck-item"><span class="deck-key">Chuột Trái / J</span><span class="deck-name">Vạn Kiếm Quyết</span></div>
-      <div class="deck-item"><span class="deck-key">Space / K</span><span class="deck-name">Phong Lôi Dực</span></div>
-      <div class="deck-item"><span class="deck-key">Q / U</span><span class="deck-name">Kiếm Trận (40 MP)</span></div>
-      <div class="deck-item"><span class="deck-key">Tab</span><span class="deck-name">Khóa Mục Tiêu</span></div>
-    </div>
-
-    <div id="lock-reticle"></div>
   </div>
 
   <script>
-    // --- 1. KHỞI TẠO THREE.JS VÀ POST-PROCESSING ---
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x02040a);
-    scene.fog = new THREE.FogExp2(0x02040a, 0.012);
+    const { FFmpeg } = FFmpegWASM;
+    let ffmpeg = null;
+    let isLoaded = false;
+    let logBuffer = [];
+    let captureLogs = false;
+    let latestTimeline = null;
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.3;
-    container.appendChild(renderer.domElement);
+    document.getElementById('brollInput').addEventListener('change', (e) => {
+      const count = e.target.files.length;
+      document.getElementById('brollInfo').textContent = count > 0
+        ? `Đã chọn ${count} clip B-roll để xoay vòng chèn tự động.`
+        : 'Tự động chèn đè theo chu kỳ lên phần thân bài.';
+    });
 
-    // Unreal Bloom: Tạo hiệu ứng phát sáng cho kiếm và ma khí
-    const renderScene = new THREE.RenderPass(scene, camera);
-    const bloomPass = new THREE.UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      1.6,  // Strength
-      0.35, // Radius
-      0.2   // Threshold
-    );
-    const composer = new THREE.EffectComposer(renderer);
-    composer.addPass(renderScene);
-    composer.addPass(bloomPass);
-
-    // Ánh sáng môi trường
-    const ambLight = new THREE.AmbientLight(0x0a1428, 2.2);
-    scene.add(ambLight);
-
-    const mainLight = new THREE.DirectionalLight(0xdbeafe, 2.5);
-    mainLight.position.set(25, 45, 20);
-    mainLight.castShadow = true;
-    mainLight.shadow.mapSize.width = 2048;
-    mainLight.shadow.mapSize.height = 2048;
-    scene.add(mainLight);
-
-    // --- 2. SÀN ĐẤU CỔ TRẬN BÁT QUÁI ---
-    function buildArenaTexture() {
-      const cv = document.createElement('canvas');
-      cv.width = 1024; cv.height = 1024;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, 1024, 1024);
-      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 5;
-      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 18;
-
-      ctx.beginPath(); ctx.arc(512, 512, 480, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(512, 512, 360, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(512, 512, 200, 0, Math.PI * 2); ctx.stroke();
-
-      for (let i = 0; i < 8; i++) {
-        const rad = (Math.PI * 2 / 8) * i;
-        ctx.save();
-        ctx.translate(512, 512); ctx.rotate(rad);
-        ctx.strokeRect(-25, 390, 50, 14);
-        ctx.strokeRect(-25, 420, 50, 14);
-        ctx.restore();
-      }
-      return new THREE.CanvasTexture(cv);
+    function appendLog(msg) {
+      const box = document.getElementById('logBox');
+      const line = document.createElement('div');
+      line.textContent = msg;
+      box.appendChild(line);
+      if (box.children.length > 80) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
     }
 
-    const arenaMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(36, 38, 2, 64),
-      new THREE.MeshStandardMaterial({ map: buildArenaTexture(), roughness: 0.35, metalness: 0.65 })
-    );
-    arenaMesh.position.y = -1;
-    arenaMesh.receiveShadow = true;
-    scene.add(arenaMesh);
-
-    // --- 3. TẠO THANH TRÚC PHONG VÂN KIẾM 3D TINH XẢO ---
-    function makeSword3D() {
-      const sw = new THREE.Group();
-      // Thân kiếm phát sáng
-      const blade = new THREE.Mesh(
-        new THREE.BoxGeometry(0.08, 2.0, 0.02),
-        new THREE.MeshStandardMaterial({
-          color: 0xa7f3d0, emissive: 0x10b981, emissiveIntensity: 1.8,
-          metalness: 0.9, roughness: 0.1
-        })
-      );
-      blade.position.y = 1.0;
-      blade.castShadow = true;
-      sw.add(blade);
-
-      // Mũi nhọn
-      const tip = new THREE.Mesh(
-        new THREE.ConeGeometry(0.057, 0.45, 4),
-        blade.material
-      );
-      tip.position.y = 2.15; tip.rotation.y = Math.PI / 4;
-      sw.add(tip);
-
-      // Đốc kiếm mạ vàng
-      const guard = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4, 0.08, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9 })
-      );
-      sw.add(guard);
-      sw.scale.set(0.9, 0.9, 0.9);
-      return sw;
+    function setProgress(pct, text) {
+      document.getElementById('progressWrap').style.display = 'block';
+      document.getElementById('progressFill').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      document.getElementById('statusText').textContent = text;
     }
 
-    // --- 4. TẢI MÔ HÌNH NHÂN VẬT THỰC THỤ CÓ KHUNG XƯƠNG (GLTF LOADER) ---
-    const loader = new THREE.GLTFLoader();
-    const clock = new THREE.Clock();
+    async function toBlobURL(url, mimeType) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Không tải được tài nguyên: ${url}`);
+      const buf = await res.arrayBuffer();
+      const blob = new Blob([buf], { type: mimeType });
+      return URL.createObjectURL(blob);
+    }
 
-    let playerMixer, bossMixer;
-    const playerActions = {}, bossActions = {};
-    const playerGroup = new THREE.Group();
-    const bossGroup = new THREE.Group();
-    scene.add(playerGroup);
-    scene.add(bossGroup);
+    async function ensureFFmpeg() {
+      if (isLoaded) return;
+      setProgress(5, 'Đang tải lõi FFmpeg.wasm (~31MB, chỉ tải 1 lần đầu)...');
+      appendLog('Đang tải bộ xử lý FFmpeg vào trình duyệt...');
 
-    playerGroup.position.set(0, 0, 16);
-    bossGroup.position.set(0, 0, -16);
-
-    // Dùng mô hình hoạt họa thực tế từ kho chuẩn glTF CDN
-    const MODEL_URL = 'https://threejs.org/examples/models/gltf/Soldier.glb';
-
-    loader.load(MODEL_URL, function (gltf) {
-      // 1. Setup Nhân vật Người chơi (Hàn Lập)
-      const pModel = gltf.scene;
-      pModel.scale.set(2.2, 2.2, 2.2);
-      pModel.traverse(o => {
-        if (o.isMesh) {
-          o.castShadow = true;
-          o.material = new THREE.MeshStandardMaterial({
-            color: 0x0284c7, roughness: 0.4, metalness: 0.2
-          });
+      ffmpeg = new FFmpeg();
+      ffmpeg.on('log', ({ message }) => {
+        if (captureLogs) logBuffer.push(message);
+        if (message.includes('frame=') || message.includes('Error') || message.includes('silence_')) {
+          appendLog(message);
         }
       });
-      playerGroup.add(pModel);
 
-      playerMixer = new THREE.AnimationMixer(pModel);
-      playerActions['idle'] = playerMixer.clipAction(gltf.animations[0]);
-      playerActions['run'] = playerMixer.clipAction(gltf.animations[1]);
-      playerActions['attack'] = playerMixer.clipAction(gltf.animations[3]);
-      playerActions['idle'].play();
+      const baseFFmpeg = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
+      const baseCore = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
 
-      // 2. Setup Boss (Cực Âm Tổ Sư)
-      loader.load(MODEL_URL, function (bGltf) {
-        const bModel = bGltf.scene;
-        bModel.scale.set(2.6, 2.6, 2.6);
-        bModel.traverse(o => {
-          if (o.isMesh) {
-            o.castShadow = true;
-            o.material = new THREE.MeshStandardMaterial({
-              color: 0x7f1d1d, roughness: 0.3, emissive: 0x450a0a, emissiveIntensity: 0.6
-            });
+      const classWorkerURL = await toBlobURL(`${baseFFmpeg}/814.ffmpeg.js`, 'text/javascript');
+      const coreURL = await toBlobURL(`${baseCore}/ffmpeg-core.js`, 'text/javascript');
+      const wasmURL = await toBlobURL(`${baseCore}/ffmpeg-core.wasm`, 'application/wasm');
+
+      await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
+      isLoaded = true;
+      appendLog('Đã nạp xong FFmpeg.wasm.');
+    }
+
+    async function safeDelete(name) {
+      try { await ffmpeg.deleteFile(name); } catch (_) {}
+    }
+
+    async function writeBrowserFile(file, virtualName) {
+      const data = new Uint8Array(await file.arrayBuffer());
+      await ffmpeg.writeFile(virtualName, data);
+    }
+
+    async function probeMedia(virtualName) {
+      logBuffer = [];
+      captureLogs = true;
+      try {
+        await ffmpeg.exec(['-i', virtualName]);
+      } catch (_) {}
+      captureLogs = false;
+
+      const text = logBuffer.join('\n');
+      const durMatch = text.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+      const duration = durMatch
+        ? parseInt(durMatch[1], 10) * 3600 + parseInt(durMatch[2], 10) * 60 + parseFloat(durMatch[3])
+        : 0;
+      const hasAudio = /Stream #\d+:\d+.*Audio:/.test(text);
+      return { duration, hasAudio };
+    }
+
+    async function normalizeClip(inName, outName, targetW, targetH) {
+      const info = await probeMedia(inName);
+      const vf = `scale=${targetW}:${targetH}:force_original_aspect_ratio=increase,crop=${targetW}:${targetH},fps=30,format=yuv420p`;
+
+      const args = ['-y', '-i', inName];
+      if (!info.hasAudio) {
+        args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
+      }
+      args.push(
+        '-vf', vf,
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+        '-c:a', 'aac', '-ar', '48000', '-ac', '2'
+      );
+      if (!info.hasAudio) {
+        args.push('-map', '0:v:0', '-map', '1:a:0', '-shortest');
+      } else {
+        args.push('-map', '0:v:0', '-map', '0:a:0');
+      }
+      args.push(outName);
+
+      await ffmpeg.exec(args);
+      return await probeMedia(outName);
+    }
+
+    async function cutSilences(normName, outName, duration, noiseDb, minSilence) {
+      logBuffer = [];
+      captureLogs = true;
+      await ffmpeg.exec([
+        '-i', normName,
+        '-af', `silencedetect=noise=${noiseDb}dB:d=${minSilence}`,
+        '-f', 'null', '-'
+      ]);
+      captureLogs = false;
+
+      const text = logBuffer.join('\n');
+      const starts = [...text.matchAll(/silence_start:\s*([0-9.]+)/g)].map(m => parseFloat(m[1]));
+      const ends = [...text.matchAll(/silence_end:\s*([0-9.]+)/g)].map(m => parseFloat(m[1]));
+      if (starts.length > ends.length) ends.push(duration);
+
+      const pad = 0.08;
+      const rawKeeps = [];
+      let cursor = 0;
+      for (let i = 0; i < starts.length; i++) {
+        if (starts[i] > cursor) {
+          rawKeeps.push([Math.max(0, cursor - pad), Math.min(duration, starts[i] + pad)]);
+        }
+        cursor = ends[i];
+      }
+      if (cursor < duration) {
+        rawKeeps.push([Math.max(0, cursor - pad), duration]);
+      }
+
+      const keeps = [];
+      for (const seg of rawKeeps) {
+        if (seg[1] - seg[0] < 0.15) continue;
+        if (keeps.length && seg[0] <= keeps[keeps.length - 1][1]) {
+          keeps[keeps.length - 1][1] = Math.max(keeps[keeps.length - 1][1], seg[1]);
+        } else {
+          keeps.push(seg);
+        }
+      }
+
+      if (keeps.length === 0 || (keeps.length === 1 && keeps[0][0] <= 0.1 && keeps[0][1] >= duration - 0.1)) {
+        const data = await ffmpeg.readFile(normName);
+        await ffmpeg.writeFile(outName, data);
+        return [{ start: 0, end: Number(duration.toFixed(3)) }];
+      }
+
+      const lines = [];
+      const concatTags = [];
+      keeps.forEach(([st, en], idx) => {
+        lines.push(`[0:v]trim=start=${st.toFixed(3)}:end=${en.toFixed(3)},setpts=PTS-STARTPTS[v${idx}]`);
+        lines.push(`[0:a]atrim=start=${st.toFixed(3)}:end=${en.toFixed(3)},asetpts=PTS-STARTPTS[a${idx}]`);
+        concatTags.push(`[v${idx}][a${idx}]`);
+      });
+      lines.push(`${concatTags.join('')}concat=n=${keeps.length}:v=1:a=1[vout][aout]`);
+
+      await ffmpeg.exec([
+        '-y', '-i', normName,
+        '-filter_complex', lines.join(';'),
+        '-map', '[vout]', '-map', '[aout]',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+        '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+        outName
+      ]);
+
+      return keeps.map(([s, e]) => ({ start: Number(s.toFixed(3)), end: Number(e.toFixed(3)) }));
+    }
+
+    async function startBuild() {
+      const rawFile = document.getElementById('rawInput').files[0];
+      if (!rawFile) {
+        alert('Vui lòng chọn Video thô chính (A-roll) trước.');
+        return;
+      }
+
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      document.getElementById('logBox').innerHTML = '';
+
+      const brollFiles = Array.from(document.getElementById('brollInput').files);
+      const hookFile = document.getElementById('hookInput').files[0] || null;
+      const outroFile = document.getElementById('outroInput').files[0] || null;
+      const bgmFile = document.getElementById('bgmInput').files[0] || null;
+
+      const [targetW, targetH] = document.getElementById('resSelect').value.split('x').map(Number);
+      const noiseDb = parseFloat(document.getElementById('noiseDb').value);
+      const minSilence = parseFloat(document.getElementById('minSilence').value);
+      const brollInterval = parseFloat(document.getElementById('brollInterval').value);
+      const brollDuration = parseFloat(document.getElementById('brollDuration').value);
+      const bgmVol = parseFloat(document.getElementById('bgmVol').value);
+
+      try {
+        await ensureFFmpeg();
+
+        // 1. Chuẩn hóa video thô
+        setProgress(18, 'Bước 1/5: Đang chuẩn hóa video thô A-roll...');
+        await writeBrowserFile(rawFile, 'raw_in.mp4');
+        const rawNormInfo = await normalizeClip('raw_in.mp4', 'raw_norm.mp4', targetW, targetH);
+        await safeDelete('raw_in.mp4');
+
+        // 2. Cắt khoảng lặng
+        setProgress(36, 'Bước 2/5: Đang quét và cắt bỏ khoảng lặng...');
+        const speechSegments = await cutSilences('raw_norm.mp4', 'aroll_clean.mp4', rawNormInfo.duration, noiseDb, minSilence);
+        await safeDelete('raw_norm.mp4');
+        const bodyInfo = await probeMedia('aroll_clean.mp4');
+        const bodyDur = bodyInfo.duration;
+
+        // 3. Lập kế hoạch & chuẩn hóa các clip B-roll cần dùng
+        setProgress(52, 'Bước 3/5: Đang chuẩn hóa và xếp lịch B-roll...');
+        const brollPlan = [];
+        const uniqueNormCache = new Map();
+
+        if (brollFiles.length > 0 && brollInterval > 0) {
+          let t = 2.5;
+          let idx = 0;
+          while (t + 1.0 < bodyDur) {
+            const fileIdx = idx % brollFiles.length;
+            const fileObj = brollFiles[fileIdx];
+            let normName = `br_norm_${fileIdx}.mp4`;
+            let clipDur = 0;
+
+            if (!uniqueNormCache.has(fileIdx)) {
+              const tmpIn = `br_raw_${fileIdx}.mp4`;
+              await writeBrowserFile(fileObj, tmpIn);
+              const info = await normalizeClip(tmpIn, normName, targetW, targetH);
+              await safeDelete(tmpIn);
+              uniqueNormCache.set(fileIdx, { normName, duration: info.duration });
+            }
+            clipDur = uniqueNormCache.get(fileIdx).duration;
+
+            const actualDur = Math.min(brollDuration, clipDur, bodyDur - t);
+            if (actualDur >= 0.8) {
+              brollPlan.push({
+                clip_name: fileObj.name,
+                virtual_file: normName,
+                start: Number(t.toFixed(3)),
+                end: Number((t + actualDur).toFixed(3)),
+                duration: Number(actualDur.toFixed(3))
+              });
+            }
+            t += brollInterval;
+            idx++;
           }
+        }
+
+        // 4. Đè B-roll lên thân bài & trộn nhạc nền (audio ducking)
+        setProgress(70, 'Bước 4/5: Đang ghép lớp B-roll và trộn nhạc nền...');
+        const uniqueFilesList = Array.from(uniqueNormCache.values()).map(v => v.normName);
+        const fileToInputIdx = new Map();
+        const bodyCmd = ['-y', '-i', 'aroll_clean.mp4'];
+
+        uniqueFilesList.forEach((fname, i) => {
+          bodyCmd.push('-i', fname);
+          fileToInputIdx.set(fname, i + 1);
         });
-        bossGroup.add(bModel);
 
-        bossMixer = new THREE.AnimationMixer(bModel);
-        bossActions['idle'] = bossMixer.clipAction(bGltf.animations[0]);
-        bossActions['run'] = bossMixer.clipAction(bGltf.animations[1]);
-        bossActions['attack'] = bossMixer.clipAction(bGltf.animations[3]);
-        bossActions['idle'].play();
-
-        // Tải xong -> Ẩn màn hình loading
-        document.getElementById('loader').style.display = 'none';
-      });
-    });
-
-    // 12 Phi Kiếm Canh Kim lơ lửng quanh Hàn Lập
-    const orbitSwords = [];
-    for (let i = 0; i < 12; i++) {
-      const sw = makeSword3D();
-      scene.add(sw);
-      orbitSwords.push(sw);
-    }
-
-    // --- 5. LOGIC DỮ LIỆU & CHIẾN ĐẤU ---
-    const player = {
-      hp: 100, maxHp: 100, mp: 100, maxMp: 100,
-      swords: 12, speed: 0.28, orbitAngle: 0,
-      dashCd: 0, isDashing: false, isLocked: false
-    };
-
-    const boss = {
-      hp: 800, maxHp: 800, speed: 0.14, attackCd: 90
-    };
-
-    const activeProjectiles = [];
-    const bossProjectiles = [];
-    const swordArrays = [];
-
-    // --- 6. PHÍM ĐIỀU KHIỂN & SỰ KIỆN ---
-    const keys = {};
-    window.addEventListener('keydown', e => {
-      keys[e.key.toLowerCase()] = true;
-      if (e.key === ' ' || e.key.toLowerCase() === 'k') castDash();
-      if (e.key.toLowerCase() === 'q' || e.key.toLowerCase() === 'u') castSwordArray();
-      if (e.key.toLowerCase() === 'j') castShootSword();
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        player.isLocked = !player.isLocked;
-        document.getElementById('lock-reticle').style.display = player.isLocked ? 'block' : 'none';
-      }
-    });
-    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-    window.addEventListener('mousedown', e => { if (e.button === 0) castShootSword(); });
-
-    // Kỹ năng 1: Phóng phi kiếm có vung tay
-    function castShootSword() {
-      if (player.swords <= 0) return;
-      player.swords--;
-
-      // Kích hoạt animation chém kiếm của mô hình 3D
-      if (playerActions['attack']) {
-        playerActions['attack'].reset().fadeIn(0.1).play();
-        setTimeout(() => playerActions['attack'].fadeOut(0.2), 350);
-      }
-
-      const sw = makeSword3D();
-      const start = playerGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0));
-      const target = bossGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0));
-      const dir = target.sub(start).normalize();
-
-      sw.position.copy(start);
-      sw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      scene.add(sw);
-
-      activeProjectiles.push({ mesh: sw, dir: dir, speed: 1.4, life: 60, damage: 25 });
-    }
-
-    // Kỹ năng 2: Phong Lôi Dực (Lướt chớp nhoáng)
-    function castDash() {
-      if (player.dashCd > 0 || player.mp < 15) return;
-      player.mp -= 15;
-      player.dashCd = 50;
-      player.isDashing = true;
-
-      const dir = new THREE.Vector3();
-      if (keys['w']) dir.z -= 1;
-      if (keys['s']) dir.z += 1;
-      if (keys['a']) dir.x -= 1;
-      if (keys['d']) dir.x += 1;
-      if (dir.lengthSq() === 0) dir.z = -1;
-      dir.normalize();
-
-      playerGroup.position.addScaledVector(dir, 8.5);
-      if (playerGroup.position.length() > 33) playerGroup.position.setLength(33);
-
-      setTimeout(() => player.isDashing = false, 200);
-    }
-
-    // Kỹ năng 3: Thanh Trúc Kiếm Trận (12 Kiếm bao vây + Lôi Điện)
-    function castSwordArray() {
-      if (player.mp < 40 || player.swords < 6) return;
-      player.mp -= 40;
-      player.swords -= 6;
-
-      const center = bossGroup.position.clone();
-      const group = new THREE.Group();
-      scene.add(group);
-
-      const count = 12;
-      const radius = 7;
-      const arrayMeshes = [];
-
-      for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 / count) * i;
-        const sw = makeSword3D();
-        sw.position.set(center.x + Math.cos(ang) * radius, 1.8, center.z + Math.sin(ang) * radius);
-        sw.rotation.x = Math.PI;
-        group.add(sw);
-        arrayMeshes.push(sw);
-      }
-
-      swordArrays.push({
-        group: group, center: center, radius: radius,
-        swords: arrayMeshes, duration: 280, tick: 0
-      });
-    }
-
-    // Boss tấn công: Cầu Ma Hỏa đỏ rực
-    function bossAttack() {
-      if (bossActions['attack']) {
-        bossActions['attack'].reset().fadeIn(0.1).play();
-        setTimeout(() => bossActions['attack'].fadeOut(0.2), 400);
-      }
-
-      const start = bossGroup.position.clone().add(new THREE.Vector3(0, 2.0, 0));
-      const dir = playerGroup.position.clone().sub(bossGroup.position).normalize();
-
-      const ball = new THREE.Mesh(
-        new THREE.SphereGeometry(0.6, 16, 16),
-        new THREE.MeshBasicMaterial({ color: 0xff1100 })
-      );
-      ball.position.copy(start);
-      scene.add(ball);
-
-      bossProjectiles.push({ mesh: ball, dir: dir, speed: 0.5, damage: 18, life: 120 });
-    }
-
-    // Vẽ tia sét Tịch Tà Thần Lôi nối giữa 2 kiếm
-    function drawLightning(p1, p2) {
-      const pts = [p1];
-      const segments = 5;
-      for (let i = 1; i < segments; i++) {
-        const mid = p1.clone().lerp(p2, i / segments);
-        mid.add(new THREE.Vector3((Math.random() - 0.5) * 1.0, (Math.random() - 0.5) * 1.0, (Math.random() - 0.5) * 1.0));
-        pts.push(mid);
-      }
-      pts.push(p2);
-
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 })
-      );
-      scene.add(line);
-      setTimeout(() => scene.remove(line), 60);
-    }
-
-    // --- 7. VÒNG LẶP RENDER & CẬP NHẬT TRẠNG THÁI ---
-    function update() {
-      const delta = clock.getDelta();
-      if (playerMixer) playerMixer.update(delta);
-      if (bossMixer) bossMixer.update(delta);
-
-      if (player.mp < player.maxMp) player.mp += 0.08;
-      if (player.dashCd > 0) player.dashCd--;
-
-      // Hồi kiếm lơ lửng
-      if (player.swords < 12 && activeProjectiles.length === 0 && swordArrays.length === 0) {
-        player.swords += 0.02;
-      }
-
-      // Di chuyển người chơi & đổi chuyển động hoạt họa (Blend Animation)
-      const move = new THREE.Vector3();
-      if (keys['w']) move.z -= 1;
-      if (keys['s']) move.z += 1;
-      if (keys['a']) move.x -= 1;
-      if (keys['d']) move.x += 1;
-
-      if (move.lengthSq() > 0) {
-        move.normalize();
-        playerGroup.position.addScaledVector(move, player.speed);
-
-        if (!player.isLocked) {
-          playerGroup.rotation.y = Math.atan2(move.x, move.z);
-        } else {
-          // Khi Lock-on, nhân vật luôn quay mặt về Boss
-          const toBoss = bossGroup.position.clone().sub(playerGroup.position);
-          playerGroup.rotation.y = Math.atan2(toBoss.x, toBoss.z);
+        let bgmInputIdx = null;
+        if (bgmFile) {
+          await writeBrowserFile(bgmFile, 'bgm_in.audio');
+          bgmInputIdx = 1 + uniqueFilesList.length;
+          bodyCmd.push('-stream_loop', '-1', '-i', 'bgm_in.audio');
         }
 
-        if (playerActions['run'] && !playerActions['run'].isRunning()) {
-          playerActions['idle'].fadeOut(0.2);
-          playerActions['run'].reset().fadeIn(0.2).play();
-        }
-      } else {
-        if (playerActions['run'] && playerActions['run'].isRunning()) {
-          playerActions['run'].fadeOut(0.2);
-          playerActions['idle'].reset().fadeIn(0.2).play();
-        }
-        if (player.isLocked) {
-          const toBoss = bossGroup.position.clone().sub(playerGroup.position);
-          playerGroup.rotation.y = Math.atan2(toBoss.x, toBoss.z);
-        }
-      }
+        const filters = [];
+        filters.push('[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[voice_norm]');
 
-      if (playerGroup.position.length() > 33) playerGroup.position.setLength(33);
+        let currV = '[0:v]';
+        brollPlan.forEach((item, i) => {
+          const inIdx = fileToInputIdx.get(item.virtual_file);
+          const st = item.start.toFixed(3);
+          const en = item.end.toFixed(3);
+          const dur = item.duration.toFixed(3);
+          filters.push(`[${inIdx}:v]trim=0:${dur},setpts=PTS-STARTPTS+${st}/TB[br${i}]`);
+          filters.push(`${currV}[br${i}]overlay=0:0:enable='between(t,${st},${en})':eof_action=pass[v${i}]`);
+          currV = `[v${i}]`;
+        });
 
-      // Quỹ đạo 12 Phi Kiếm xoay quanh thân
-      player.orbitAngle += 0.035;
-      const count = Math.floor(player.swords);
-      for (let i = 0; i < 12; i++) {
-        if (i < count) {
-          orbitSwords[i].visible = true;
-          const ang = player.orbitAngle + (Math.PI * 2 / count) * i;
-          orbitSwords[i].position.set(
-            playerGroup.position.x + Math.cos(ang) * 2.8,
-            playerGroup.position.y + 1.8 + Math.sin(player.orbitAngle * 2 + i) * 0.35,
-            playerGroup.position.z + Math.sin(ang) * 2.8
-          );
-          orbitSwords[i].rotation.y = -ang;
-          orbitSwords[i].rotation.z = Math.PI / 4;
-        } else {
-          orbitSwords[i].visible = false;
-        }
-      }
-
-      // Xử lý phi kiếm bay đi
-      for (let i = activeProjectiles.length - 1; i >= 0; i--) {
-        const sw = activeProjectiles[i];
-        sw.mesh.position.addScaledVector(sw.dir, sw.speed);
-        sw.life--;
-
-        if (sw.mesh.position.distanceTo(bossGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0))) < 2.2) {
-          boss.hp -= sw.damage;
-          scene.remove(sw.mesh);
-          activeProjectiles.splice(i, 1);
-          if (player.swords < 12) player.swords++;
-          continue;
-        }
-        if (sw.life <= 0) {
-          scene.remove(sw.mesh);
-          activeProjectiles.splice(i, 1);
-          if (player.swords < 12) player.swords++;
-        }
-      }
-
-      // Xử lý Kiếm Trận & Sét giật
-      for (let i = swordArrays.length - 1; i >= 0; i--) {
-        const arr = swordArrays[i];
-        arr.duration--;
-        arr.tick++;
-        arr.group.rotation.y += 0.015;
-
-        if (arr.tick % 6 === 0 && arr.swords.length > 2) {
-          const idx1 = Math.floor(Math.random() * arr.swords.length);
-          const idx2 = (idx1 + 4) % arr.swords.length;
-          const p1 = new THREE.Vector3(); arr.swords[idx1].getWorldPosition(p1);
-          const p2 = new THREE.Vector3(); arr.swords[idx2].getWorldPosition(p2);
-          drawLightning(p1, p2);
+        let audioMap = '[voice_norm]';
+        if (bgmFile) {
+          filters.push('[voice_norm]asplit=2[v_main][v_sc]');
+          filters.push(`[${bgmInputIdx}:a]volume=${bgmVol.toFixed(2)}[bgm_low]`);
+          filters.push('[bgm_low][v_sc]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[bgm_duck]');
+          filters.push('[v_main][bgm_duck]amix=inputs=2:duration=first:dropout_transition=2[a_final]');
+          audioMap = '[a_final]';
         }
 
-        if (arr.center.distanceTo(bossGroup.position) < arr.radius) {
-          if (arr.tick % 15 === 0) boss.hp -= 12;
-          bossGroup.position.lerp(arr.center, 0.02);
-        }
-
-        if (arr.duration <= 0) {
-          scene.remove(arr.group);
-          swordArrays.splice(i, 1);
-          player.swords = Math.min(12, player.swords + 6);
-        }
-      }
-
-      // AI Boss
-      if (boss.hp > 0) {
-        const toPlayer = playerGroup.position.clone().sub(bossGroup.position);
-        bossGroup.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
-
-        if (toPlayer.length() > 9) {
-          toPlayer.normalize();
-          bossGroup.position.addScaledVector(toPlayer, boss.speed);
-          if (bossActions['run'] && !bossActions['run'].isRunning()) {
-            bossActions['idle'].fadeOut(0.2);
-            bossActions['run'].reset().fadeIn(0.2).play();
-          }
-        } else {
-          if (bossActions['run'] && bossActions['run'].isRunning()) {
-            bossActions['run'].fadeOut(0.2);
-            bossActions['idle'].reset().fadeIn(0.2).play();
-          }
-        }
-
-        boss.attackCd--;
-        if (boss.attackCd <= 0) {
-          boss.attackCd = 110;
-          bossAttack();
-        }
-      } else {
-        bossGroup.position.y = -20;
-      }
-
-      // Xử lý Ma Hỏa của Boss
-      for (let i = bossProjectiles.length - 1; i >= 0; i--) {
-        const sp = bossProjectiles[i];
-        sp.mesh.position.addScaledVector(sp.dir, sp.speed);
-        sp.life--;
-
-        if (sp.mesh.position.distanceTo(playerGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0))) < 1.8) {
-          if (!player.isDashing) player.hp -= sp.damage;
-          scene.remove(sp.mesh);
-          bossProjectiles.splice(i, 1);
-          continue;
-        }
-        if (sp.life <= 0) {
-          scene.remove(sp.mesh);
-          bossProjectiles.splice(i, 1);
-        }
-      }
-
-      // Camera: Chuyển đổi giữa chế độ Tự do và Lock-on Soul-like
-      if (player.isLocked && boss.hp > 0) {
-        const midPoint = playerGroup.position.clone().lerp(bossGroup.position, 0.4);
-        const camPos = playerGroup.position.clone().add(
-          playerGroup.position.clone().sub(bossGroup.position).normalize().multiplyScalar(10).add(new THREE.Vector3(0, 6, 0))
+        bodyCmd.push(
+          '-filter_complex', filters.join(';'),
+          '-map', currV, '-map', audioMap,
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+          '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+          'body_final.mp4'
         );
-        camera.position.lerp(camPos, 0.1);
-        camera.lookAt(midPoint.x, midPoint.y + 1.8, midPoint.z);
+        await ffmpeg.exec(bodyCmd);
 
-        // Cập nhật vị trí Reticle trên màn hình
-        const screenPos = bossGroup.position.clone().add(new THREE.Vector3(0, 2.5, 0)).project(camera);
-        const reticle = document.getElementById('lock-reticle');
-        reticle.style.left = `${(screenPos.x * 0.5 + 0.5) * window.innerWidth}px`;
-        reticle.style.top = `${(-screenPos.y * 0.5 + 0.5) * window.innerHeight}px`;
-      } else {
-        const camPos = playerGroup.position.clone().add(new THREE.Vector3(0, 6, 11));
-        camera.position.lerp(camPos, 0.1);
-        camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.8, playerGroup.position.z - 4);
+        // Giải phóng RAM trung gian
+        await safeDelete('aroll_clean.mp4');
+        await safeDelete('bgm_in.audio');
+        for (const fname of uniqueFilesList) await safeDelete(fname);
+
+        // 5. Nối Hook + Thân bài + Outro
+        setProgress(88, 'Bước 5/5: Đang nối Hook, Thân bài và Outro thành phẩm...');
+        const concatParts = [];
+        if (hookFile) {
+          await writeBrowserFile(hookFile, 'hook_raw.mp4');
+          await normalizeClip('hook_raw.mp4', 'hook_norm.mp4', targetW, targetH);
+          await safeDelete('hook_raw.mp4');
+          concatParts.push('hook_norm.mp4');
+        }
+        concatParts.push('body_final.mp4');
+        if (outroFile) {
+          await writeBrowserFile(outroFile, 'outro_raw.mp4');
+          await normalizeClip('outro_raw.mp4', 'outro_norm.mp4', targetW, targetH);
+          await safeDelete('outro_raw.mp4');
+          concatParts.push('outro_norm.mp4');
+        }
+
+        if (concatParts.length === 1) {
+          const singleData = await ffmpeg.readFile('body_final.mp4');
+          await ffmpeg.writeFile('final_output.mp4', singleData);
+        } else {
+          const concatCmd = ['-y'];
+          const tags = [];
+          concatParts.forEach((p, i) => {
+            concatCmd.push('-i', p);
+            tags.push(`[${i}:v][${i}:a]`);
+          });
+          concatCmd.push(
+            '-filter_complex', `${tags.join('')}concat=n=${concatParts.length}:v=1:a=1[v][a]`,
+            '-map', '[v]', '-map', '[a]',
+            '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+            '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+            'final_output.mp4'
+          );
+          await ffmpeg.exec(concatCmd);
+        }
+
+        for (const p of concatParts) await safeDelete(p);
+
+        // Đọc file thành phẩm ra trình duyệt
+        const outData = await ffmpeg.readFile('final_output.mp4');
+        await safeDelete('final_output.mp4');
+
+        const videoBlob = new Blob([outData.buffer], { type: 'video/mp4' });
+        const videoUrl = URL.createObjectURL(videoBlob);
+
+        const preview = document.getElementById('previewVideo');
+        preview.src = videoUrl;
+        preview.style.display = 'block';
+        document.getElementById('emptyPreview').style.display = 'none';
+
+        const dlLink = document.getElementById('downloadVideo');
+        dlLink.href = videoUrl;
+        document.getElementById('actionBtns').style.display = 'grid';
+
+        latestTimeline = {
+          resolution: `${targetW}x${targetH}`,
+          hook: hookFile ? hookFile.name : null,
+          outro: outroFile ? outroFile.name : null,
+          bgm: bgmFile ? bgmFile.name : null,
+          raw_kept_segments: speechSegments,
+          body_duration_sec: Number(bodyDur.toFixed(2)),
+          broll_overlays: brollPlan.map(({ virtual_file, ...rest }) => rest)
+        };
+        document.getElementById('jsonOutput').textContent = JSON.stringify(latestTimeline, null, 2);
+
+        setProgress(100, 'Hoàn tất! Video đã sẵn sàng để xem trước và tải về.');
+        appendLog('Xuất video thành công.');
+      } catch (err) {
+        console.error(err);
+        setProgress(0, 'Xảy ra lỗi: ' + err.message);
+        appendLog('LỖI: ' + err.message);
+      } finally {
+        btn.disabled = false;
       }
-
-      // Cập nhật UI
-      document.getElementById('hp-bar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
-      document.getElementById('mp-bar').style.width = `${Math.max(0, (player.mp / player.maxMp) * 100)}%`;
-      document.getElementById('sense-bar').style.width = `${(Math.floor(player.swords) / 12) * 100}%`;
-      document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
     }
 
-    function animate() {
-      requestAnimationFrame(animate);
-      update();
-      composer.render();
+    function downloadTimeline() {
+      if (!latestTimeline) return;
+      const blob = new Blob([JSON.stringify(latestTimeline, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'timeline.json';
+      a.click();
+      URL.revokeObjectURL(url);
     }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      composer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    animate();
   </script>
 </body>
 </html>
