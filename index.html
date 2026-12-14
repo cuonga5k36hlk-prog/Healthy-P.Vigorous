@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Video Style Mashup Studio v5.2</title>
+  <title>Multi-Video Style Mashup Studio v5.3</title>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js"></script>
   <style>
     :root {
@@ -188,7 +188,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>Multi-Video Style Mashup <span class="badge-pro">4-ACT DIRECTOR v5.2</span></h1>
+      <h1>Multi-Video Style Mashup <span class="badge-pro">4-ACT DIRECTOR v5.3</span></h1>
       <span class="pill">Tổng hợp 3–6 video • Xem thử 0s • Web Audio BGM • Smart Ducking</span>
     </header>
 
@@ -739,7 +739,6 @@
       return { duration, hasAudio };
     }
 
-    // Dùng Web Audio API lặp nhạc nền chính xác bằng thời lượng video + fade-out mượt ở cuối (không dùng aloop FFmpeg)
     async function buildExactLengthBgmWav(bgmFile, targetDurationSec, virtualWavName) {
       const sampleRate = 48000;
       const numChannels = 2;
@@ -1347,6 +1346,13 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
 
       try {
         await ensureFFmpeg();
+
+        // Dọn dẹp tệp cũ nếu có từ lần chạy trước
+        await safeDelete('stitched.mp4');
+        await safeDelete('final_mashup.mp4');
+        await safeDelete('bgm_ready.wav');
+        await safeDelete('m_title.png');
+
         const extractedFiles = [];
 
         // 1. Trích xuất cuốn chiếu từng phân cảnh theo đúng Bố cục 4 Hồi
@@ -1461,7 +1467,7 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
 
         for (const ef of extractedFiles) await safeDelete(ef.file);
 
-        // 3. Trộn nhạc nền (chuẩn hóa WAV bằng Web Audio API) + Tiêu đề Hook + Thanh tiến trình
+        // 3. Trộn nhạc nền + Tiêu đề Hook + Thanh tiến trình (Đã sửa nhãn map 0:v / 0:a)
         setProgress(88, 'Đang trộn nhạc nền & hoàn thiện hiển thị...');
         const stitchedDur = Math.max(1, (await probeMedia('stitched.mp4')).duration);
         const lastSlot = extractedFiles[extractedFiles.length - 1];
@@ -1508,19 +1514,21 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
             await ffmpeg.writeFile('final_mashup.mp4', rawFinal);
           } else {
             const fFilters = [];
-            let vStream = '[0:v]';
-            let aStream = '[0:a]';
+            let vMap = '0:v';
+            let aMap = '0:a';
+            let curVPad = '[0:v]';
 
             if (hasTitle) {
-              fFilters.push(`${vStream}[${titleIdx}:v]overlay=0:0:enable='between(t,0.15,3.65)':eof_action=pass[vt]`);
-              vStream = '[vt]';
+              fFilters.push(`${curVPad}[${titleIdx}:v]overlay=0:0:enable='between(t,0.15,3.65)':eof_action=pass[vt]`);
+              curVPad = '[vt]';
+              vMap = '[vt]';
             }
             if (bottomBar) {
-              fFilters.push(`${vStream}[${barIdx}:v]overlay=x='-${targetW}+(${targetW}*(t/${mainBodyEnd.toFixed(3)}))':y=${targetH - 6}:enable='lte(t,${mainBodyEnd.toFixed(3)})'[vb]`);
-              vStream = '[vb]';
+              fFilters.push(`${curVPad}[${barIdx}:v]overlay=x='-${targetW}+(${targetW}*(t/${mainBodyEnd.toFixed(3)}))':y=${targetH - 6}:enable='lte(t,${mainBodyEnd.toFixed(3)})'[vb]`);
+              curVPad = '[vb]';
+              vMap = '[vb]';
             }
             if (hasBgm) {
-              // Đồng bộ định dạng mẫu fltp 48kHz stereo cho cả hai luồng trước khi nén & trộn
               fFilters.push(`[${bgmIdx}:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=0.22[bgm_low]`);
               if (unifyAudio) {
                 fFilters.push('[0:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,asplit=2[v_main][v_sc]');
@@ -1530,13 +1538,15 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
                 fFilters.push('[0:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[v_main]');
                 fFilters.push('[v_main][bgm_low]amix=inputs=2:duration=first:normalize=0[a_mix]');
               }
-              aStream = '[a_mix]';
+              aMap = '[a_mix]';
             }
 
+            const hasVideoFilter = hasTitle || bottomBar;
             finCmd.push(
               '-filter_complex', fFilters.join(';'),
-              '-map', vStream, '-map', aStream,
-              ...LOW_MEM_X264, ...(hasBgm ? LOW_MEM_AAC : ['-c:a', 'copy']),
+              '-map', vMap, '-map', aMap,
+              ...(hasVideoFilter ? LOW_MEM_X264 : ['-c:v', 'copy']),
+              ...(hasBgm ? LOW_MEM_AAC : ['-c:a', 'copy']),
               'final_mashup.mp4'
             );
             await execFFmpegChecked(finCmd, 'Trộn nhạc nền & hiển thị');
