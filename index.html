@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Video Style Mashup Studio v5.3</title>
+  <title>Multi-Video & B-Roll Auto Studio v6.0</title>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js"></script>
   <style>
     :root {
@@ -21,7 +21,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; line-height: 1.45; }
-    .container { max-width: 1300px; margin: 0 auto; }
+    .container { max-width: 1340px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between;
       align-items: center; gap: 12px; margin-bottom: 16px;
@@ -35,8 +35,8 @@
       font-size: 12px; padding: 5px 12px; border-radius: 99px;
       background: #151e30; color: #93c5fd; border: 1px solid #283652;
     }
-    .grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 20px; }
-    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .grid { display: grid; grid-template-columns: 1.22fr 0.78fr; gap: 20px; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
     .section-title {
       font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
@@ -58,7 +58,7 @@
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-    @media (max-width: 600px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
     input[type="number"], input[type="text"], input[type="password"], select {
@@ -79,6 +79,7 @@
       color: #fff; font-size: 15px; font-weight: 700;
     }
     .btn-sm { padding: 6px 10px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; font-size: 11px; }
+    .btn-ai { background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; border: 0; padding: 6px 11px; font-size: 11px; }
     .btn-instant {
       background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: 0;
       padding: 6px 12px; font-size: 12px; font-weight: 600;
@@ -92,13 +93,22 @@
     .source-name { font-size: 12px; font-weight: 600; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .source-sub { font-size: 11px; color: var(--muted); }
 
-    .blueprint-list { display: flex; flex-direction: column; gap: 8px; }
+    /* THẺ TÀI NGUYÊN MINH HỌA (ẢNH / VIDEO NGOÀI LUỒNG) */
+    .media-type-pill {
+      display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-right: 5px;
+    }
+    .type-img { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .type-vid { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+
+    .blueprint-list { display: flex; flex-direction: column; gap: 9px; }
     .bp-slot {
       background: #0b101b; border: 1px solid #253147; border-radius: 10px; padding: 10px 12px;
-      display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+      display: flex; flex-direction: column; gap: 8px;
     }
     .bp-slot.disabled { opacity: 0.45; }
     .bp-slot.playing-now { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45); }
+    .bp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .bp-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .act-badge {
       font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 5px;
       text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
@@ -107,9 +117,21 @@
     .act-intro { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); }
     .act-proof { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.45); }
     .act-outro { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .act-overlay { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
     .bp-title { font-size: 13px; font-weight: 600; color: #f8fafc; }
-    .bp-detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .bp-detail { font-size: 11px; color: var(--muted); }
     .bp-controls { display: flex; gap: 4px; align-items: center; }
+    .bp-trim-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: #080c14; padding: 6px 9px; border-radius: 7px; border: 1px solid #1b2436;
+      font-size: 11px; color: var(--muted);
+    }
+    .bp-trim-bar input[type="number"] {
+      width: 72px; padding: 4px 6px; font-size: 12px; border-radius: 5px;
+    }
+    .bp-trim-bar select {
+      width: auto; padding: 4px 8px; font-size: 11px; border-radius: 5px;
+    }
 
     .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 12px 0 14px; }
     @media (max-width: 560px) { .toggles { grid-template-columns: 1fr; } }
@@ -127,6 +149,7 @@
     }
     .status-text { font-size: 13px; color: #e2e8f0; margin-top: 8px; font-weight: 500; }
 
+    /* KHUNG XEM TRƯỚC + LỚP PHỦ MINH HỌA TỨC THÌ */
     .preview-stage {
       position: relative; width: 100%; max-width: 310px; margin: 0 auto 12px;
       border-radius: 12px; overflow: hidden; background: #000; display: none;
@@ -135,11 +158,23 @@
     .preview-stage.landscape { max-width: 100%; }
     .preview-stage video { width: 100%; display: block; max-height: 520px; }
     .live-badge {
-      position: absolute; top: 10px; left: 10px; background: rgba(16, 185, 129, 0.9);
+      position: absolute; top: 10px; left: 10px; background: rgba(16, 185, 129, 0.92);
       color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 5px;
+      display: none; z-index: 6;
+    }
+    .live-pip-box {
+      position: absolute; top: 15.5%; left: 14%; width: 72%; height: 34%;
+      border-radius: 10px; border: 2px solid #fe2c55; overflow: hidden;
+      background: #000; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
       display: none; z-index: 5;
     }
-    .safe-overlay { position: absolute; inset: 0; pointer-events: none; display: none; }
+    .live-pip-box.fullscreen-mode {
+      inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0;
+    }
+    .live-pip-box img, .live-pip-box video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .safe-overlay { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 7; }
     .safe-overlay.active { display: block; }
     .safe-top {
       position: absolute; top: 0; left: 0; right: 0; height: 12%;
@@ -188,16 +223,16 @@
 <body>
   <div class="container">
     <header>
-      <h1>Multi-Video Style Mashup <span class="badge-pro">4-ACT DIRECTOR v5.3</span></h1>
-      <span class="pill">Tổng hợp 3–6 video • Xem thử 0s • Web Audio BGM • Smart Ducking</span>
+      <h1>Multi-Video & B-Roll Auto Studio <span class="badge-pro">SMART OVERLAY v6.0</span></h1>
+      <span class="pill">Tự động thêm & sửa ảnh/video minh họa • Khung thẻ nổi PiP • Ken Burns Motion</span>
     </header>
 
     <div class="api-bar">
       <div style="font-size: 12px; color: #cbd5e1;">
-        <strong>Gemini API Key</strong> <span style="color: var(--muted);">(Tùy chọn — Giúp AI nghe toàn bộ 3–6 video để lọc trùng ý & xếp câu logic nhất):</span>
+        <strong>Gemini API Key</strong> <span style="color: var(--muted);">(Tùy chọn — Giúp AI tự gắn thẻ ảnh/video minh họa & đặt đúng vị trí khớp lời thoại):</span>
       </div>
       <div class="api-bar-inputs">
-        <input type="password" id="geminiKeyInput" placeholder="Dán Gemini API Key (AIza...) — Để trống vẫn chạy bình thường" />
+        <input type="password" id="geminiKeyInput" placeholder="Dán Gemini API Key (AIza...) — Để trống vẫn tự động sắp xếp bình thường" />
         <button class="btn btn-sm" onclick="saveApiKey()">Lưu Key</button>
       </div>
     </div>
@@ -205,74 +240,107 @@
     <div class="grid">
       <!-- CỘT TRÁI -->
       <div>
-        <!-- BƯỚC 1 -->
+        <!-- BƯỚC 1: VIDEO CHÍNH -->
         <div class="card">
           <div class="section-title">
-            <span>1. Nạp 3–6 Video đã làm sẵn</span>
-            <span class="step-tag">Input Pool</span>
+            <span>1. Video Chính (1 hoặc 3–6 video kết hợp)</span>
+            <span class="step-tag">Main Story</span>
           </div>
 
           <div class="file-box">
-            <label>Chọn từ 3 đến 6 video thành phẩm/có sẵn của bạn</label>
+            <label>Chọn 1 video chính hoặc 3–6 video có sẵn để tổng hợp</label>
             <input type="file" id="sourceVideosInput" accept="video/*" multiple />
-            <small id="poolSummary">Hệ thống tự lọc bỏ intro/outro trùng lặp ở giữa và trích xuất các câu đắt giá nhất từ mỗi video.</small>
+            <small id="poolSummary">Nếu chọn 1 video, hệ thống giữ trọn mạch chính; nếu chọn 3–6 video, hệ thống tự tách trọn câu theo Bố cục 4 Hồi.</small>
             <div class="source-list" id="sourceList"></div>
           </div>
 
           <div class="row-2">
             <div class="field">
-              <label>Chế độ kết hợp bố cục</label>
+              <label>Chế độ dựng khung xương sống</label>
               <select id="mashupModeSelect">
-                <option value="story_stitch" selected>Chế độ 1: Nối câu hoàn chỉnh theo Bố cục 4 Hồi (Khuyên dùng)</option>
-                <option value="anchor_visual">Chế độ 2: Giữ trọn lời Video #1 + Lấy cảnh đẹp từ Video #2–#6</option>
+                <option value="story_stitch" selected>Nối trọn câu theo Bố cục 4 Hồi (Khuyên dùng)</option>
+                <option value="anchor_visual">Giữ trọn lời Video #1 + Lấy cảnh từ Video #2–#6</option>
               </select>
             </div>
             <div class="field">
-              <label>Phong cách dựng & Màu sắc</label>
-              <select id="stylePresetSelect">
-                <option value="4act_review" selected>Bố cục 4 Hồi: Hook → Vấn đề → Bằng chứng → Chốt</option>
-                <option value="fast_social">Nhịp TikTok Sôi Động: Cắt gọn + Màu tươi + Tốc độ 1.05x</option>
-                <option value="clean_consult">Tư Vấn Chuyên Gia: Nhịp chắc + Giọng trầm ấm + Nét sâu</option>
+              <label>Tốc độ nhịp phát</label>
+              <select id="speedSelect">
+                <option value="1.0" selected>1.0x — Giữ nguyên tốc độ giọng gốc</option>
+                <option value="1.03">1.03x — Nhích nhẹ tự nhiên</option>
+                <option value="1.06">1.06x — Nhịp nhanh TikTok</option>
               </select>
             </div>
           </div>
+        </div>
 
-          <div class="row-2">
-            <div class="file-box" style="margin-bottom: 10px;">
-              <label>Nhạc nền chung BGM (Tự hạ tiếng khi có người nói)</label>
-              <input type="file" id="bgmInput" accept="audio/*" />
+        <!-- BƯỚC 2: KHO ẢNH & VIDEO MINH HỌA / VIDEO NGOÀI LUỒNG -->
+        <div class="card">
+          <div class="section-title">
+            <span>2. Tự Động Thêm & Sửa Ảnh / Video Minh Họa</span>
+            <button type="button" class="btn btn-ai" id="aiTagMediaBtn" onclick="autoTagExtraMediaWithAI()" style="display:none;">
+              AI Tự nhận diện nội dung
+            </button>
+          </div>
+
+          <div class="file-box">
+            <label>Nạp thêm Hình ảnh (.jpg, .png) & Video minh họa / ngoài luồng (.mp4)</label>
+            <input type="file" id="extraMediaInput" accept="image/*,video/*" multiple />
+            <small id="extraMediaSummary">Ảnh tĩnh tự động thêm chuyển động Zoom mượt; video ngoài luồng tự cắt đoạn đẹp nhất, tắt tiếng ồn gốc và đồng bộ màu sắc.</small>
+            <div class="source-list" id="extraMediaList"></div>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <label>Kiểu hiển thị minh họa mặc định</label>
+              <select id="defaultOverlayMode">
+                <option value="smart_auto" selected>Tự động (Ảnh → Thẻ nổi PiP, Video → Toàn màn hình)</option>
+                <option value="pip_card">Khung thẻ nổi PiP (Vẫn thấy mặt người nói)</option>
+                <option value="fullscreen">Toàn màn hình (Đè hình, giữ tiếng gốc)</option>
+              </select>
             </div>
-            <div class="file-box" style="margin-bottom: 10px;">
-              <label>Clip Outro/Logo kết thúc riêng (Tùy chọn)</label>
-              <input type="file" id="outroInput" accept="video/*" />
+            <div class="field">
+              <label>Thời lượng mỗi minh họa (giây)</label>
+              <input type="number" id="overlayDurInput" value="2.4" step="0.2" min="1.2" max="5.0" />
+            </div>
+            <div class="field">
+              <label>Nhạc nền chung BGM (Tùy chọn)</label>
+              <input type="file" id="bgmInput" accept="audio/*" />
             </div>
           </div>
 
-          <button class="btn btn-plan" id="planBtn" onclick="buildStoryboardBlueprint()">
-            Phân Tích & Lập Bố Cục 4 Hồi Từ Các Video Đã Chọn
+          <button class="btn btn-plan" id="planBtn" onclick="buildFullStoryboard()">
+            Tự Động Lập Bố Cục & Xếp Ảnh/Video Minh Họa Phù Hợp
           </button>
         </div>
 
-        <!-- BƯỚC 2: BẢNG DUYỆT BỐ CỤC + PHÁT THỬ TỨC THÌ 0 GIÂY -->
+        <!-- BƯỚC 3: BẢNG DUYỆT BỐ CỤC + LỚP MINH HỌA + XEM THỬ 0S -->
         <div class="card">
           <div class="section-title">
-            <span>2. Bảng Bố Cục Tổng Hợp</span>
+            <span>3. Bảng Bố Cục & Lớp Minh Họa (Chỉnh giây trực tiếp)</span>
             <button type="button" class="btn btn-instant" id="instantPreviewBtn" onclick="toggleInstantPreview()" style="display:none;">
               ▶ Phát thử Bố cục (0s chờ)
             </button>
           </div>
 
           <div id="blueprintEmpty" style="font-size: 12px; color: var(--muted); padding: 14px; border: 1px dashed var(--line); border-radius: 9px; text-align: center;">
-            Bấm nút <strong>"Phân Tích & Lập Bố Cục 4 Hồi"</strong> ở trên để hệ thống tách câu, loại bỏ đoạn trùng và xếp kịch bản tổng hợp tại đây.
+            Bấm nút <strong>"Tự Động Lập Bố Cục & Xếp Ảnh/Video Minh Họa Phù Hợp"</strong> ở trên để xem kịch bản cắt ghép và danh sách ảnh/video minh họa được chèn tự động.
           </div>
 
           <div class="blueprint-list" id="blueprintList"></div>
+
+          <div id="overlaySectionWrap" style="display:none; margin-top: 16px;">
+            <div class="section-title" style="margin-bottom: 10px;">
+              <span>Danh sách Ảnh & Video Minh Họa đã tự động thêm</span>
+              <button type="button" class="btn btn-sm" onclick="addManualOverlaySlot()">+ Thêm minh họa</button>
+            </div>
+            <div class="blueprint-list" id="overlayListUI"></div>
+          </div>
         </div>
 
-        <!-- BƯỚC 3: XUẤT THÀNH PHẨM -->
+        <!-- BƯỚC 4: XUẤT THÀNH PHẨM -->
         <div class="card">
           <div class="section-title">
-            <span>3. Đồng Nhất Thẩm Mỹ & Xuất Thành Phẩm</span>
+            <span>4. Đồng Nhất Thẩm Mỹ & Xuất Video Thành Phẩm</span>
             <span class="step-tag">Unified Render</span>
           </div>
 
@@ -288,25 +356,21 @@
               </select>
             </div>
             <div class="field">
-              <label>Xử lý khung hình</label>
+              <label>Xử lý khung hình video chính</label>
               <select id="fitModeSelect">
                 <option value="blur_bg" selected>Giữ trọn khung & chữ gốc + Nền mờ</option>
                 <option value="center_crop">Cắt lấp đầy khung dọc (Center Crop)</option>
               </select>
             </div>
             <div class="field">
-              <label>Chuyển cảnh giữa các Hồi</label>
-              <select id="transitionSelect">
-                <option value="fade" selected>Mờ mượt (Fade 0.22s)</option>
-                <option value="wipeleft">Lướt ngang (Wipe Left)</option>
-                <option value="none">Cắt dứt khoát (Jump Cut)</option>
-              </select>
+              <label>Clip Outro kết thúc riêng (Tùy chọn)</label>
+              <input type="file" id="outroInput" accept="video/*" />
             </div>
           </div>
 
           <div class="field">
-            <label>Tiêu đề Hook tổng hợp hiện 3.5 giây đầu (Để trống nếu video gốc đã có chữ tiêu đề)</label>
-            <input type="text" id="hookTitleText" placeholder="Ví dụ: Tổng hợp phản hồi thực tế sau 1 liệu trình..." maxlength="68" />
+            <label>Tiêu đề Hook hiện 3.5 giây đầu (Để trống nếu video gốc đã có chữ tiêu đề)</label>
+            <input type="text" id="hookTitleText" placeholder="Ví dụ: Trải nghiệm thực tế kèm hình ảnh chi tiết..." maxlength="68" />
           </div>
 
           <div class="toggles">
@@ -316,7 +380,7 @@
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="unifyColorToggle" checked />
-              <span>Đồng bộ màu sắc & tăng nét toàn bộ các đoạn</span>
+              <span>Đồng bộ tông màu giữa video chính & minh họa</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="stripMiddleLogosToggle" checked />
@@ -328,8 +392,8 @@
             </label>
           </div>
 
-          <button class="btn btn-primary" id="renderBtn" onclick="renderMashupVideo()">
-            Kết Hợp Theo Bố Cục & Xuất Video Thành Phẩm
+          <button class="btn btn-primary" id="renderBtn" onclick="renderFinalVideoWithOverlays()">
+            Kết Hợp & Xuất Video Hoàn Chỉnh (.mp4)
           </button>
 
           <div class="progress-wrap" id="progressWrap">
@@ -337,7 +401,7 @@
             <div class="status-text" id="statusText">Đang khởi tạo...</div>
           </div>
 
-          <div class="log-box" id="logBox">Sẵn sàng. Hãy chọn 3–6 video đã làm sẵn và bấm "Phân Tích & Lập Bố Cục 4 Hồi".</div>
+          <div class="log-box" id="logBox">Sẵn sàng. Nạp video chính cùng ảnh/video minh họa rồi bấm nút Lập Bố Cục.</div>
         </div>
       </div>
 
@@ -345,19 +409,23 @@
       <div>
         <div class="card">
           <div class="section-title">
-            <span>4. Xem trước Video Tổng Hợp</span>
+            <span>5. Xem trước Thành phẩm & Bố cục</span>
             <button class="btn btn-sm" id="toggleSafeBtn" onclick="toggleSafeZonePreview()" style="display:none;">
               Bật/Tắt lưới an toàn TikTok
             </button>
           </div>
 
           <div class="placeholder-box" id="emptyPreview">
-            Bạn có thể bấm <strong>"▶ Phát thử Bố cục (0s chờ)"</strong> ở cột trái để xem trước ngay lập tức, hoặc bấm <strong>"Kết Hợp Theo Bố Cục"</strong> để xuất tệp MP4 hoàn chỉnh.
+            Bấm <strong>"▶ Phát thử Bố cục (0s chờ)"</strong> để xem trước ngay cả video chính lẫn các lớp ảnh/video minh họa chèn đè theo thời gian thực.
           </div>
 
           <div class="preview-stage" id="previewStage">
             <span class="live-badge" id="liveBadge">PHÁT THỬ TRỰC TIẾP (0S)</span>
             <video id="previewVideo" controls playsinline></video>
+            <div class="live-pip-box" id="livePipBox">
+              <img id="livePipImg" style="display:none;" alt="" />
+              <video id="livePipVid" muted playsinline style="display:none;"></video>
+            </div>
             <div class="safe-overlay" id="safeOverlay">
               <div class="safe-top">Vùng thanh tìm kiếm / Following TikTok</div>
               <div class="safe-right">Nút Tim / Bình luận</div>
@@ -368,12 +436,12 @@
           <audio id="liveBgmAudio" loop style="display:none;"></audio>
 
           <div class="actions" id="actionBtns">
-            <a id="downloadVideo" class="btn-dl" download="mashup_4act_pro.mp4">Tải video thành phẩm (.mp4)</a>
+            <a id="downloadVideo" class="btn-dl" download="auto_edit_with_broll.mp4">Tải video thành phẩm (.mp4)</a>
             <button class="btn btn-sm" onclick="downloadBlueprintJson()">Tải kịch bản bố cục (.json)</button>
           </div>
 
           <div class="field">
-            <label>Chi tiết Kịch bản Bố cục 4 Hồi đã dựng (JSON)</label>
+            <label>Chi tiết Kịch bản Bố cục & Minh họa đã dựng (JSON)</label>
             <pre id="jsonOutput">Chưa có dữ liệu.</pre>
           </div>
         </div>
@@ -386,14 +454,18 @@
     let isLoaded = false;
     let logBuffer = [];
     let captureLogs = false;
-    let sourcePool = [];
+
+    let sourcePool = [];     // [{ index, file, duration, phrases, userRole }]
+    let extraMediaPool = []; // [{ index, file, isImage, name, tags }]
     let storyboardSlots = [];
+    let overlayPlan = [];    // [{ id, mediaIdx, startTime, duration, displayMode, enabled, reason }]
     let latestOutputJson = null;
 
     let isInstantPlaying = false;
     let instantQueue = [];
-    let instantCursor = 0;
+    let instantElapsedBase = 0;
     let tempObjectUrls = [];
+    let extraPreviewUrls = new Map();
 
     const LOW_MEM_X264 = [
       '-threads', '1',
@@ -405,6 +477,15 @@
     ];
     const LOW_MEM_AAC = ['-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '128k'];
     const STORAGE_API_KEY = 'auto_studio_gemini_key';
+
+    function normalizeViText(str) {
+      return (str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase();
+    }
 
     function uint8ToBase64(u8) {
       let binary = '';
@@ -467,9 +548,216 @@
       document.getElementById('statusText').textContent = text;
     }
 
+    function isImageFile(file) {
+      if (file.type && file.type.startsWith('image/')) return true;
+      return /\.(jpg|jpeg|png|webp|bmp)$/i.test(file.name);
+    }
+
+    // Xử lý chọn video chính (1 hoặc 3-6 video)
+    document.getElementById('sourceVideosInput').addEventListener('change', (e) => {
+      stopInstantPreview();
+      const files = Array.from(e.target.files).slice(0, 6);
+      const listEl = document.getElementById('sourceList');
+      listEl.innerHTML = '';
+      storyboardSlots = [];
+      overlayPlan = [];
+      renderStoryboardUI();
+      renderOverlayListUI();
+
+      if (files.length === 0) {
+        document.getElementById('poolSummary').textContent = 'Nếu chọn 1 video, hệ thống giữ trọn mạch chính; nếu chọn 3–6 video, hệ thống tự tách trọn câu theo Bố cục 4 Hồi.';
+        return;
+      }
+
+      if (files.length === 1) {
+        document.getElementById('poolSummary').textContent = `Đã chọn 1 video chính (${files[0].name}). Hệ thống sẽ giữ trọn lời thoại gốc và tự động chèn ảnh/video minh họa lên trên.`;
+        return;
+      }
+
+      document.getElementById('poolSummary').textContent = `Đã nạp ${files.length} video chính. Bạn có thể chọn vai trò ưu tiên cho từng video:`;
+      files.forEach((f, idx) => {
+        const defaultRole = idx === 0
+          ? 'hook_intro'
+          : (idx === files.length - 1 ? 'proof_outro' : 'proof');
+
+        const row = document.createElement('div');
+        row.className = 'source-item';
+        row.innerHTML = `
+          <div>
+            <div class="source-name" title="${f.name}">Video #${idx + 1}: ${f.name}</div>
+            <div class="source-sub">${(f.size / (1024 * 1024)).toFixed(1)} MB</div>
+          </div>
+          <select id="src_role_${idx}">
+            <option value="auto" ${defaultRole === 'proof' ? 'selected' : ''}>Tự động trích câu hay nhất</option>
+            <option value="hook_intro" ${defaultRole === 'hook_intro' ? 'selected' : ''}>Ưu tiên lấy Hook & Giới thiệu</option>
+            <option value="proof" ${defaultRole === 'proof' ? 'selected' : ''}>Ưu tiên lấy Bằng chứng / Trải nghiệm</option>
+            <option value="proof_outro" ${defaultRole === 'proof_outro' ? 'selected' : ''}>Ưu tiên lấy Bằng chứng & Kết thúc (CTA)</option>
+          </select>
+        `;
+        listEl.appendChild(row);
+      });
+    });
+
+    // Xử lý chọn kho Ảnh & Video minh họa / ngoài luồng
+    document.getElementById('extraMediaInput').addEventListener('change', (e) => {
+      stopInstantPreview();
+      const files = Array.from(e.target.files).slice(0, 10);
+      const listEl = document.getElementById('extraMediaList');
+      const aiBtn = document.getElementById('aiTagMediaBtn');
+      listEl.innerHTML = '';
+      extraMediaPool = [];
+
+      if (files.length === 0) {
+        document.getElementById('extraMediaSummary').textContent = 'Ảnh tĩnh tự động thêm chuyển động Zoom mượt; video ngoài luồng tự cắt đoạn đẹp nhất, tắt tiếng ồn gốc và đồng bộ màu sắc.';
+        aiBtn.style.display = 'none';
+        return;
+      }
+
+      document.getElementById('extraMediaSummary').textContent = `Đã nạp ${files.length} tệp minh họa. Nhập từ khóa hoặc bấm "AI Tự nhận diện nội dung":`;
+      aiBtn.style.display = 'inline-block';
+
+      files.forEach((f, idx) => {
+        const imgFlag = isImageFile(f);
+        const cleanGuess = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        extraMediaPool.push({
+          index: idx,
+          file: f,
+          isImage: imgFlag,
+          name: f.name,
+          tags: cleanGuess
+        });
+
+        const row = document.createElement('div');
+        row.className = 'source-item';
+        row.innerHTML = `
+          <div style="min-width:0;">
+            <div class="source-name" title="${f.name}">
+              <span class="media-type-pill ${imgFlag ? 'type-img' : 'type-vid'}">${imgFlag ? 'ẢNH' : 'VIDEO'}</span>${f.name}
+            </div>
+            <div class="source-sub">${imgFlag ? 'Tự thêm Zoom mượt' : 'Tự cắt đoạn đẹp & tắt tiếng ồn'}</div>
+          </div>
+          <input type="text" id="extra_tag_${idx}" value="${cleanGuess}" placeholder="Từ khóa mô tả (VD: máy móc, cận cảnh...)" onchange="updateExtraTag(${idx}, this.value)" />
+        `;
+        listEl.appendChild(row);
+      });
+    });
+
+    function updateExtraTag(idx, val) {
+      if (extraMediaPool[idx]) extraMediaPool[idx].tags = val;
+    }
+
+    async function captureThumbBase64(file, isImg) {
+      return new Promise((resolve) => {
+        if (isImg) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const c = document.createElement('canvas');
+              c.width = 240;
+              c.height = Math.max(135, Math.round(240 * (img.height / Math.max(1, img.width))));
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              resolve(c.toDataURL('image/jpeg', 0.75).split(',')[1]);
+            };
+            img.onerror = () => resolve(null);
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+          return;
+        }
+
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.onloadedmetadata = () => {
+          const dur = Math.max(0.5, vid.duration || 2);
+          vid.currentTime = Math.min(dur - 0.1, dur * 0.45);
+        };
+        vid.onseeked = () => {
+          const c = document.createElement('canvas');
+          c.width = 240;
+          c.height = 426;
+          c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.75).split(',')[1]);
+        };
+        vid.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+      });
+    }
+
+    async function autoTagExtraMediaWithAI() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        alert('Vui lòng nhập và lưu Gemini API Key ở thanh trên cùng trước.');
+        return;
+      }
+      if (extraMediaPool.length === 0) return;
+
+      const btn = document.getElementById('aiTagMediaBtn');
+      btn.disabled = true;
+      btn.textContent = 'AI đang xem ảnh/video...';
+
+      try {
+        for (let i = 0; i < extraMediaPool.length; i++) {
+          const item = extraMediaPool[i];
+          const b64 = await captureThumbBase64(item.file, item.isImage);
+          if (!b64) continue;
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: 'Mô tả nội dung hình ảnh này bằng 4 đến 6 từ khóa tiếng Việt ngắn gọn cách nhau bởi dấu phẩy (chỉ trả về từ khóa, không giải thích).' },
+                    { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+                  ]
+                }]
+              })
+            }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const tags = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+            if (tags) {
+              item.tags = tags;
+              const inp = document.getElementById(`extra_tag_${i}`);
+              if (inp) inp.value = tags;
+            }
+          }
+        }
+        appendLog('AI đã tự động gắn từ khóa mô tả cho toàn bộ ảnh & video minh họa.');
+      } catch (err) {
+        alert('Lỗi nhận diện AI: ' + formatError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI Tự nhận diện nội dung';
+      }
+    }
+
+    // Hệ thống phát thử 0 giây (hỗ trợ cả lớp Ảnh/Video minh họa chèn đè theo thời gian thực!)
     function cleanupTempUrls() {
       tempObjectUrls.forEach(u => URL.revokeObjectURL(u));
       tempObjectUrls = [];
+      extraPreviewUrls.clear();
+    }
+
+    function hideLivePip() {
+      const box = document.getElementById('livePipBox');
+      const img = document.getElementById('livePipImg');
+      const vid = document.getElementById('livePipVid');
+      box.style.display = 'none';
+      img.style.display = 'none';
+      vid.pause();
+      vid.style.display = 'none';
+      vid.dataset.activeKey = '';
     }
 
     function stopInstantPreview() {
@@ -480,10 +768,47 @@
       vid.onended = null;
       vid.pause();
       bgm.pause();
+      hideLivePip();
       document.getElementById('liveBadge').style.display = 'none';
       const btn = document.getElementById('instantPreviewBtn');
       if (btn) btn.textContent = '▶ Phát thử Bố cục (0s chờ)';
       document.querySelectorAll('.bp-slot').forEach(el => el.classList.remove('playing-now'));
+    }
+
+    function syncLiveOverlayAtGlobalTime(globalT) {
+      const activeOv = overlayPlan.find(ov => ov.enabled && globalT >= ov.startTime && globalT <= ov.startTime + ov.duration);
+      if (!activeOv || !extraMediaPool[activeOv.mediaIdx]) {
+        hideLivePip();
+        return;
+      }
+
+      const mediaItem = extraMediaPool[activeOv.mediaIdx];
+      const url = extraPreviewUrls.get(activeOv.mediaIdx);
+      if (!url) return;
+
+      const box = document.getElementById('livePipBox');
+      const imgEl = document.getElementById('livePipImg');
+      const vidEl = document.getElementById('livePipVid');
+
+      box.classList.toggle('fullscreen-mode', activeOv.displayMode === 'fullscreen');
+      box.style.display = 'block';
+
+      if (mediaItem.isImage) {
+        vidEl.pause();
+        vidEl.style.display = 'none';
+        if (imgEl.src !== url) imgEl.src = url;
+        imgEl.style.display = 'block';
+      } else {
+        imgEl.style.display = 'none';
+        vidEl.style.display = 'block';
+        const key = `${activeOv.id}_${activeOv.mediaIdx}`;
+        if (vidEl.dataset.activeKey !== key) {
+          vidEl.dataset.activeKey = key;
+          vidEl.src = url;
+          vidEl.currentTime = 0;
+          vidEl.play().catch(() => {});
+        }
+      }
     }
 
     function playInstantSlot(idx) {
@@ -491,7 +816,6 @@
         stopInstantPreview();
         return;
       }
-      instantCursor = idx;
       const item = instantQueue[idx];
 
       document.querySelectorAll('.bp-slot').forEach(el => el.classList.remove('playing-now'));
@@ -507,7 +831,11 @@
         vid.play().catch(() => {});
         vid.ontimeupdate = () => {
           if (!isInstantPlaying) return;
-          if (vid.currentTime >= item.end - 0.05) {
+          const localElapsed = Math.max(0, vid.currentTime - item.start);
+          const globalT = item.globalStart + localElapsed;
+          syncLiveOverlayAtGlobalTime(globalT);
+
+          if (vid.currentTime >= item.end - 0.03) {
             vid.ontimeupdate = null;
             playInstantSlot(idx + 1);
           }
@@ -539,6 +867,13 @@
       const bgmFile = document.getElementById('bgmInput').files[0] || null;
       const urlCache = new Map();
 
+      extraMediaPool.forEach((m, i) => {
+        const u = URL.createObjectURL(m.file);
+        tempObjectUrls.push(u);
+        extraPreviewUrls.set(i, u);
+      });
+
+      let accGlobal = 0;
       instantQueue = activeSlots.map(s => {
         const key = s.sourceIdx === -1 ? 'custom_outro' : `src_${s.sourceIdx}`;
         if (!urlCache.has(key)) {
@@ -549,14 +884,17 @@
             urlCache.set(key, u);
           }
         }
-        return {
+        const entry = {
           slotId: s.id,
           srcTag: key,
           blobUrl: urlCache.get(key),
           start: s.start,
           end: s.end,
+          globalStart: accGlobal,
           muteAudio: s.muteAudio
         };
+        accGlobal += Math.max(0.2, s.end - s.start);
+        return entry;
       }).filter(item => Boolean(item.blobUrl));
 
       if (instantQueue.length === 0) return;
@@ -584,44 +922,6 @@
       document.getElementById('instantPreviewBtn').textContent = '⏹ Dừng phát thử';
       playInstantSlot(0);
     }
-
-    document.getElementById('sourceVideosInput').addEventListener('change', (e) => {
-      stopInstantPreview();
-      const files = Array.from(e.target.files).slice(0, 6);
-      const listEl = document.getElementById('sourceList');
-      listEl.innerHTML = '';
-      storyboardSlots = [];
-      renderStoryboardUI();
-
-      if (files.length === 0) {
-        document.getElementById('poolSummary').textContent = 'Hệ thống tự lọc bỏ intro/outro trùng lặp ở giữa và trích xuất các câu đắt giá nhất từ mỗi video.';
-        return;
-      }
-
-      document.getElementById('poolSummary').textContent = `Đã nạp ${files.length} video. Bạn có thể chọn vai trò ưu tiên cho từng video hoặc để tự động:`;
-
-      files.forEach((f, idx) => {
-        const defaultRole = idx === 0
-          ? 'hook_intro'
-          : (idx === files.length - 1 ? 'proof_outro' : 'proof');
-
-        const row = document.createElement('div');
-        row.className = 'source-item';
-        row.innerHTML = `
-          <div>
-            <div class="source-name" title="${f.name}">Video #${idx + 1}: ${f.name}</div>
-            <div class="source-sub">${(f.size / (1024 * 1024)).toFixed(1)} MB</div>
-          </div>
-          <select id="src_role_${idx}">
-            <option value="auto" ${defaultRole === 'proof' ? 'selected' : ''}>Tự động trích đoạn hay nhất</option>
-            <option value="hook_intro" ${defaultRole === 'hook_intro' ? 'selected' : ''}>Ưu tiên lấy Hook & Giới thiệu</option>
-            <option value="proof" ${defaultRole === 'proof' ? 'selected' : ''}>Ưu tiên lấy Bằng chứng / Trải nghiệm</option>
-            <option value="proof_outro" ${defaultRole === 'proof_outro' ? 'selected' : ''}>Ưu tiên lấy Bằng chứng & Kết thúc (CTA)</option>
-          </select>
-        `;
-        listEl.appendChild(row);
-      });
-    });
 
     async function fetchBlobWithFallback(urls, mimeType) {
       let lastErr = null;
@@ -809,7 +1109,7 @@
       captureLogs = true;
       await ffmpeg.exec([
         '-threads', '1', '-i', virtualName,
-        '-af', 'silencedetect=noise=-34dB:d=0.28',
+        '-af', 'silencedetect=noise=-40dB:d=0.42',
         '-f', 'null', '-'
       ]);
       captureLogs = false;
@@ -819,31 +1119,34 @@
       const ends = [...text.matchAll(/silence_end:\s*([0-9.]+)/g)].map(m => parseFloat(m[1]));
       if (starts.length > ends.length) ends.push(duration);
 
+      const prePad = 0.22;
+      const postPad = 0.28;
       const phrases = [];
       let cursor = 0;
+
       for (let i = 0; i < starts.length; i++) {
-        if (starts[i] - cursor >= 1.2) {
+        if (starts[i] - cursor >= 1.5) {
           phrases.push({
-            start: Number(Math.max(0, cursor - 0.06).toFixed(2)),
-            end: Number(Math.min(duration, starts[i] + 0.08).toFixed(2))
+            start: Number(Math.max(0, cursor - prePad).toFixed(2)),
+            end: Number(Math.min(duration, starts[i] + postPad).toFixed(2))
           });
         }
         cursor = ends[i];
       }
-      if (duration - cursor >= 1.2) {
+      if (duration - cursor >= 1.5) {
         phrases.push({
-          start: Number(Math.max(0, cursor - 0.06).toFixed(2)),
+          start: Number(Math.max(0, cursor - prePad).toFixed(2)),
           end: Number(duration.toFixed(2))
         });
       }
 
       if (phrases.length < 2) {
         const fallback = [];
-        const step = Math.min(4.5, Math.max(2.8, duration / 4));
-        for (let t = 0; t + 1.5 < duration; t += step) {
+        const step = Math.min(6.5, Math.max(4.0, duration / 3));
+        for (let t = 0; t + 2.0 < duration; t += step) {
           fallback.push({
-            start: Number(t.toFixed(2)),
-            end: Number(Math.min(duration, t + step).toFixed(2))
+            start: Number(Math.max(0, t - 0.15).toFixed(2)),
+            end: Number(Math.min(duration, t + step + 0.20).toFixed(2))
           });
         }
         return fallback.length > 0 ? fallback : [{ start: 0, end: Number(duration.toFixed(2)) }];
@@ -851,7 +1154,7 @@
 
       const merged = [];
       for (const p of phrases) {
-        if (merged.length > 0 && (merged[merged.length - 1].end - merged[merged.length - 1].start) < 2.2 && (p.end - merged[merged.length - 1].start) <= 6.2) {
+        if (merged.length > 0 && (merged[merged.length - 1].end - merged[merged.length - 1].start) < 3.0 && (p.end - merged[merged.length - 1].start) <= 8.5) {
           merged[merged.length - 1].end = p.end;
         } else {
           merged.push({ ...p });
@@ -860,86 +1163,99 @@
       return merged;
     }
 
-    async function curateStoryboardWithGemini(apiKey, audioSnippets) {
-      try {
-        const metaDesc = audioSnippets.map(s => `Video #${s.index + 1} (dài ${s.duration.toFixed(1)}s, vai trò gợi ý: ${s.userRole})`).join('; ');
-        const prompt = `Bạn là đạo diễn dựng phim ngắn chuyên nghiệp. Tôi gửi ${audioSnippets.length} đoạn âm thanh tương ứng với: ${metaDesc}.
-Hãy nghe nội dung từng video và chọn ra các đoạn hay nhất, KHÔNG TRÙNG Ý NHAU, ghép thành một video thống nhất theo Bố cục 4 Hồi (Hook -> Dẫn nhập -> Bằng chứng -> Chốt CTA).
-Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
-{
-  "slots": [
-    {
-      "actType": "hook" | "intro" | "proof" | "outro",
-      "actLabel": "Hồi 1: Hook" | "Hồi 2: Dẫn nhập" | "Hồi 3: Bằng chứng" | "Hồi 4: CTA Cuối",
-      "sourceIdx": số nguyên từ 0 đến ${audioSnippets.length - 1},
-      "start": số giây bắt đầu (ngắt đúng câu),
-      "end": số giây kết thúc (mỗi đoạn dài 2.2 đến 5.5 giây),
-      "note": "Tóm tắt ngắn 1 câu lý do chọn đoạn này"
-    }
-  ]
-}`;
+    function pickFullSentencePhrase(phrases, duration, stripOldEnds, preferFraction = 0.45) {
+      const safeMin = stripOldEnds && duration > 9 ? 1.2 : 0.0;
+      const safeMax = stripOldEnds && duration > 9 ? duration - 1.8 : duration;
 
-        const parts = [{ text: prompt }];
-        audioSnippets.forEach(s => {
-          parts.push({ inline_data: { mime_type: 'audio/mp3', data: s.b64Audio } });
-        });
-
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts }] })
-          }
-        );
-        if (!res.ok) return null;
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
-        if (!Array.isArray(parsed.slots) || parsed.slots.length < 2) return null;
-
-        return parsed.slots
-          .filter(sl => typeof sl.sourceIdx === 'number' && sl.sourceIdx >= 0 && sl.sourceIdx < audioSnippets.length && sl.end > sl.start + 0.8)
-          .map((sl, i) => {
-            const maxDur = audioSnippets[sl.sourceIdx].duration;
-            const st = Math.max(0, Math.min(sl.start, maxDur - 1.0));
-            const en = Math.max(st + 1.0, Math.min(sl.end, maxDur));
-            return {
-              id: `ai_slot_${Date.now()}_${i}`,
-              actType: ['hook', 'intro', 'proof', 'outro'].includes(sl.actType) ? sl.actType : 'proof',
-              actLabel: sl.actLabel || `Hồi ${i + 1}`,
-              sourceIdx: sl.sourceIdx,
-              start: Number(st.toFixed(2)),
-              end: Number(en.toFixed(2)),
-              muteAudio: false,
-              enabled: true,
-              note: sl.note || 'AI chọn theo mạch nội dung'
-            };
-          });
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function pickBodyPhrase(phrases, duration, stripOldEnds, preferFraction = 0.45) {
-      const safeMin = stripOldEnds && duration > 8 ? 1.5 : 0.0;
-      const safeMax = stripOldEnds && duration > 8 ? duration - 2.2 : duration;
-
-      const valid = phrases.filter(p => p.start >= safeMin - 0.3 && p.end <= safeMax + 0.3 && (p.end - p.start) >= 1.8);
+      const valid = phrases.filter(p => p.start >= safeMin - 0.3 && p.end <= safeMax + 0.3 && (p.end - p.start) >= 2.0);
       if (valid.length > 0) {
         const targetIdx = Math.min(valid.length - 1, Math.floor(valid.length * preferFraction));
-        const chosen = valid[targetIdx];
-        const maxLen = 5.5;
-        return {
-          start: chosen.start,
-          end: Number(Math.min(chosen.end, chosen.start + maxLen).toFixed(2))
-        };
+        return { start: valid[targetIdx].start, end: valid[targetIdx].end };
       }
+      if (phrases.length > 0) {
+        const mid = phrases[Math.floor(phrases.length / 2)];
+        return { start: mid.start, end: mid.end };
+      }
+      return { start: 0, end: Number(duration.toFixed(2)) };
+    }
 
-      const span = Math.max(2.0, safeMax - safeMin);
-      const st = safeMin + span * 0.2;
-      const en = Math.min(safeMax, st + Math.min(4.5, span * 0.6));
-      return { start: Number(st.toFixed(2)), end: Number(Math.max(st + 1.5, en).toFixed(2)) };
+    // Tự động lập lịch chèn Ảnh & Video minh họa phù hợp vào các Hồi thân bài
+    function generateSmartOverlayPlan() {
+      overlayPlan = [];
+      if (extraMediaPool.length === 0) return;
+
+      const activeSlots = storyboardSlots.filter(s => s.enabled);
+      if (activeSlots.length === 0) return;
+
+      const defaultMode = document.getElementById('defaultOverlayMode').value;
+      const ovDur = Math.max(1.2, parseFloat(document.getElementById('overlayDurInput').value) || 2.4);
+
+      // Tính mốc thời gian tổng thể và chỉ chèn vào vùng thân bài (bỏ qua 3s đầu Hook và đoạn Outro cuối)
+      let accTime = 0;
+      const timelineMap = activeSlots.map(s => {
+        const d = Math.max(0.5, s.end - s.start);
+        const entry = { slot: s, globalStart: accTime, globalEnd: accTime + d };
+        accTime += d;
+        return entry;
+      });
+
+      const lastEntry = timelineMap[timelineMap.length - 1];
+      const safeStartBound = Math.min(3.5, accTime * 0.22);
+      const safeEndBound = lastEntry && lastEntry.slot.actType === 'outro'
+        ? Math.max(safeStartBound + 1.5, lastEntry.globalStart - 0.4)
+        : Math.max(safeStartBound + 1.5, accTime - 1.0);
+
+      const usableSpan = safeEndBound - safeStartBound;
+      if (usableSpan < 1.5) return;
+
+      const maxOverlays = Math.min(6, extraMediaPool.length * 2, Math.max(1, Math.floor(usableSpan / (ovDur + 2.2))));
+      const step = usableSpan / maxOverlays;
+
+      for (let i = 0; i < maxOverlays; i++) {
+        const mediaItem = extraMediaPool[i % extraMediaPool.length];
+        const startT = Number((safeStartBound + i * step + 0.3).toFixed(2));
+        const actualDur = Number(Math.min(ovDur, safeEndBound - startT).toFixed(2));
+        if (actualDur < 1.1) continue;
+
+        const resolvedMode = defaultMode === 'smart_auto'
+          ? (mediaItem.isImage ? 'pip_card' : 'fullscreen')
+          : defaultMode;
+
+        const hostSlot = timelineMap.find(e => startT >= e.globalStart && startT <= e.globalEnd);
+        const actNote = hostSlot ? `Chèn vào ${hostSlot.slot.actLabel}` : 'Chèn vào thân bài';
+
+        overlayPlan.push({
+          id: `ov_${Date.now()}_${i}`,
+          mediaIdx: mediaItem.index,
+          startTime: startT,
+          duration: actualDur,
+          displayMode: resolvedMode,
+          enabled: true,
+          reason: `${actNote} • Thẻ: ${mediaItem.tags || mediaItem.name}`
+        });
+      }
+    }
+
+    function addManualOverlaySlot() {
+      if (extraMediaPool.length === 0) {
+        alert('Hãy chọn ít nhất 1 ảnh hoặc video minh họa ở Bước 2 trước.');
+        return;
+      }
+      const defaultMode = document.getElementById('defaultOverlayMode').value;
+      const mItem = extraMediaPool[overlayPlan.length % extraMediaPool.length];
+      const lastOv = overlayPlan[overlayPlan.length - 1];
+      const nextStart = lastOv ? Number((lastOv.startTime + lastOv.duration + 1.5).toFixed(2)) : 3.5;
+
+      overlayPlan.push({
+        id: `ov_${Date.now()}_m`,
+        mediaIdx: mItem.index,
+        startTime: nextStart,
+        duration: Math.max(1.2, parseFloat(document.getElementById('overlayDurInput').value) || 2.4),
+        displayMode: defaultMode === 'smart_auto' ? (mItem.isImage ? 'pip_card' : 'fullscreen') : defaultMode,
+        enabled: true,
+        reason: 'Thêm minh họa thủ công'
+      });
+      renderOverlayListUI();
     }
 
     function renderStoryboardUI() {
@@ -956,35 +1272,137 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
       emptyEl.style.display = 'none';
       instantBtn.style.display = 'inline-block';
 
-      const actClassMap = {
-        hook: 'act-hook',
-        intro: 'act-intro',
-        proof: 'act-proof',
-        outro: 'act-outro'
-      };
+      const actClassMap = { hook: 'act-hook', intro: 'act-intro', proof: 'act-proof', outro: 'act-outro' };
 
       storyboardSlots.forEach((slot, idx) => {
         const src = sourcePool[slot.sourceIdx];
         const srcName = src ? `Video #${slot.sourceIdx + 1} (${src.file.name})` : 'Outro riêng';
-        const dur = (slot.end - slot.start).toFixed(1);
+        const maxDur = src ? src.duration : 15;
+        const dur = Math.max(0.5, slot.end - slot.start).toFixed(1);
 
         const div = document.createElement('div');
         div.id = `bp_card_${slot.id}`;
         div.className = 'bp-slot' + (slot.enabled ? '' : ' disabled');
         div.innerHTML = `
-          <span class="act-badge ${actClassMap[slot.actType] || 'act-proof'}">${slot.actLabel}</span>
-          <div>
-            <div class="bp-title">${srcName} • [${slot.start}s → ${slot.end}s] (${dur}s)</div>
-            <div class="bp-detail">${slot.note} • ${slot.muteAudio ? 'Chỉ lấy hình (Tắt tiếng gốc)' : 'Giữ nguyên lời thoại'}</div>
+          <div class="bp-top">
+            <div class="bp-left">
+              <span class="act-badge ${actClassMap[slot.actType] || 'act-proof'}">${slot.actLabel}</span>
+              <div>
+                <div class="bp-title">${srcName}</div>
+                <div class="bp-detail">${slot.note} • ${slot.muteAudio ? 'Chỉ lấy hình' : 'Giữ trọn lời thoại'}</div>
+              </div>
+            </div>
+            <div class="bp-controls">
+              <button type="button" class="btn btn-sm" onclick="moveSlot(${idx}, -1)" title="Đẩy lên">↑</button>
+              <button type="button" class="btn btn-sm" onclick="moveSlot(${idx}, 1)" title="Đẩy xuống">↓</button>
+              <button type="button" class="btn btn-sm" onclick="toggleSlot(${idx})">${slot.enabled ? 'Tắt' : 'Bật'}</button>
+            </div>
           </div>
-          <div class="bp-controls">
-            <button type="button" class="btn btn-sm" onclick="moveSlot(${idx}, -1)" title="Đẩy lên">↑</button>
-            <button type="button" class="btn btn-sm" onclick="moveSlot(${idx}, 1)" title="Đẩy xuống">↓</button>
-            <button type="button" class="btn btn-sm" onclick="toggleSlot(${idx})">${slot.enabled ? 'Tắt' : 'Bật'}</button>
+          <div class="bp-trim-bar">
+            <span>Bắt đầu (s):</span>
+            <input type="number" step="0.1" min="0" max="${maxDur.toFixed(1)}" value="${slot.start}" onchange="updateSlotTime(${idx}, 'start', this.value)" />
+            <span>Kết thúc (s):</span>
+            <input type="number" step="0.1" min="0.5" max="${maxDur.toFixed(1)}" value="${slot.end}" onchange="updateSlotTime(${idx}, 'end', this.value)" />
+            <span id="bp_dur_${slot.id}" style="color:#93c5fd; font-weight:600;">Thời lượng: ${dur}s</span>
           </div>
         `;
         listEl.appendChild(div);
       });
+    }
+
+    function renderOverlayListUI() {
+      const wrap = document.getElementById('overlaySectionWrap');
+      const listEl = document.getElementById('overlayListUI');
+      listEl.innerHTML = '';
+
+      if (extraMediaPool.length === 0 && overlayPlan.length === 0) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+
+      if (overlayPlan.length === 0) {
+        listEl.innerHTML = '<div style="font-size:12px; color:var(--muted);">Chưa có minh họa nào được xếp. Bấm "+ Thêm minh họa" nếu muốn chèn thủ công.</div>';
+        return;
+      }
+
+      overlayPlan.forEach((ov, idx) => {
+        const mItem = extraMediaPool[ov.mediaIdx] || extraMediaPool[0];
+        if (!mItem) return;
+
+        const mediaOptions = extraMediaPool.map((m, mi) =>
+          `<option value="${mi}" ${mi === ov.mediaIdx ? 'selected' : ''}>${m.isImage ? '[Ảnh]' : '[Video]'} ${m.name}</option>`
+        ).join('');
+
+        const div = document.createElement('div');
+        div.className = 'bp-slot' + (ov.enabled ? '' : ' disabled');
+        div.innerHTML = `
+          <div class="bp-top">
+            <div class="bp-left">
+              <span class="act-badge act-overlay">Minh họa #${idx + 1}</span>
+              <div>
+                <div class="bp-title">${mItem.name} (${mItem.isImage ? 'Ảnh tĩnh → Tự thêm Zoom' : 'Video → Tự cắt đẹp & tắt ồn'})</div>
+                <div class="bp-detail">${ov.reason}</div>
+              </div>
+            </div>
+            <div class="bp-controls">
+              <button type="button" class="btn btn-sm" onclick="toggleOverlaySlot(${idx})">${ov.enabled ? 'Tắt' : 'Bật'}</button>
+              <button type="button" class="btn btn-sm" onclick="removeOverlaySlot(${idx})">Xóa</button>
+            </div>
+          </div>
+          <div class="bp-trim-bar">
+            <select onchange="updateOverlayProp(${idx}, 'mediaIdx', Number(this.value))">${mediaOptions}</select>
+            <span>Hiện lúc (s):</span>
+            <input type="number" step="0.1" min="0.2" value="${ov.startTime}" onchange="updateOverlayProp(${idx}, 'startTime', parseFloat(this.value))" />
+            <span>Dài (s):</span>
+            <input type="number" step="0.1" min="0.8" max="8" value="${ov.duration}" onchange="updateOverlayProp(${idx}, 'duration', parseFloat(this.value))" />
+            <select onchange="updateOverlayProp(${idx}, 'displayMode', this.value)">
+              <option value="pip_card" ${ov.displayMode === 'pip_card' ? 'selected' : ''}>Khung thẻ nổi PiP</option>
+              <option value="fullscreen" ${ov.displayMode === 'fullscreen' ? 'selected' : ''}>Toàn màn hình</option>
+            </select>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function updateOverlayProp(idx, key, val) {
+      stopInstantPreview();
+      if (!overlayPlan[idx] || (typeof val === 'number' && isNaN(val))) return;
+      overlayPlan[idx][key] = val;
+      renderOverlayListUI();
+    }
+
+    function toggleOverlaySlot(idx) {
+      stopInstantPreview();
+      overlayPlan[idx].enabled = !overlayPlan[idx].enabled;
+      renderOverlayListUI();
+    }
+
+    function removeOverlaySlot(idx) {
+      stopInstantPreview();
+      overlayPlan.splice(idx, 1);
+      renderOverlayListUI();
+    }
+
+    function updateSlotTime(idx, field, rawVal) {
+      stopInstantPreview();
+      const slot = storyboardSlots[idx];
+      if (!slot) return;
+      const src = sourcePool[slot.sourceIdx];
+      const maxDur = src ? src.duration : 60;
+      let val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+
+      if (field === 'start') {
+        val = Math.max(0, Math.min(val, slot.end - 0.5));
+        slot.start = Number(val.toFixed(2));
+      } else {
+        val = Math.max(slot.start + 0.5, Math.min(val, maxDur));
+        slot.end = Number(val.toFixed(2));
+      }
+      const durEl = document.getElementById(`bp_dur_${slot.id}`);
+      if (durEl) durEl.textContent = `Thời lượng: ${(slot.end - slot.start).toFixed(1)}s`;
     }
 
     function moveSlot(idx, dir) {
@@ -1003,11 +1421,11 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
       renderStoryboardUI();
     }
 
-    async function buildStoryboardBlueprint() {
+    async function buildFullStoryboard() {
       stopInstantPreview();
       const files = Array.from(document.getElementById('sourceVideosInput').files).slice(0, 6);
-      if (files.length < 2) {
-        alert('Vui lòng chọn từ 3 đến 6 video đã làm sẵn (tối thiểu 2 video) để lập bố cục.');
+      if (files.length === 0) {
+        alert('Vui lòng chọn ít nhất 1 video chính ở Bước 1.');
         return;
       }
 
@@ -1017,201 +1435,179 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
       try {
         await ensureFFmpeg();
         sourcePool = [];
-        const apiKey = getApiKey();
-        const mashupMode = document.getElementById('mashupModeSelect').value;
-        const audioSnippetsForAI = [];
 
         for (let i = 0; i < files.length; i++) {
-          setProgress(12 + Math.round((i / files.length) * 65), `Đang phân tích cấu trúc câu nói của Video #${i + 1}/${files.length}...`);
+          setProgress(15 + Math.round((i / files.length) * 65), `Đang phân tích điểm ngắt câu tự nhiên của Video #${i + 1}/${files.length}...`);
           const tmpName = `analyze_${i}.mp4`;
           await writeBrowserFile(files[i], tmpName);
           const info = await probeMedia(tmpName);
-          const phrases = await detectSpeechPhrases(tmpName, info.duration);
-          const userRole = document.getElementById(`src_role_${i}`)?.value || 'auto';
-
-          if (apiKey && mashupMode === 'story_stitch' && info.hasAudio) {
-            const mp3Name = `ai_aud_${i}.mp3`;
-            await ffmpeg.exec([
-              '-y', '-threads', '1', '-i', tmpName,
-              '-vn', '-ac', '1', '-ar', '16000', '-b:a', '24k', mp3Name
-            ]);
-            try {
-              const mp3Bytes = await ffmpeg.readFile(mp3Name);
-              audioSnippetsForAI.push({
-                index: i,
-                duration: info.duration,
-                userRole,
-                b64Audio: uint8ToBase64(mp3Bytes)
-              });
-            } catch (_) {}
-            await safeDelete(mp3Name);
-          }
-
+          const phrases = files.length === 1
+            ? [{ start: 0, end: Number(info.duration.toFixed(2)) }]
+            : await detectSpeechPhrases(tmpName, info.duration);
           await safeDelete(tmpName);
 
-          sourcePool.push({
-            index: i,
-            file: files[i],
-            duration: info.duration,
-            phrases,
-            userRole
-          });
-          appendLog(`Video #${i + 1} (${files[i].name}): dài ${info.duration.toFixed(1)}s, tìm thấy ${phrases.length} câu ngắt tự nhiên.`);
+          const userRole = document.getElementById(`src_role_${i}`)?.value || 'auto';
+          sourcePool.push({ index: i, file: files[i], duration: info.duration, phrases, userRole });
+          appendLog(`Video chính #${i + 1} (${files[i].name}): dài ${info.duration.toFixed(1)}s.`);
         }
 
+        const mashupMode = document.getElementById('mashupModeSelect').value;
         const stripMiddleLogos = document.getElementById('stripMiddleLogosToggle').checked;
         const customOutroFile = document.getElementById('outroInput').files[0] || null;
         storyboardSlots = [];
 
-        if (apiKey && mashupMode === 'story_stitch' && audioSnippetsForAI.length >= 2) {
-          setProgress(84, 'AI đang nghe lời thoại cả 3–6 video để sắp xếp kịch bản không trùng ý...');
-          const aiSlots = await curateStoryboardWithGemini(apiKey, audioSnippetsForAI);
-          if (aiSlots && aiSlots.length >= 2) {
-            storyboardSlots = aiSlots;
-            if (customOutroFile) {
-              storyboardSlots.push({
-                id: 'slot_outro_custom',
-                actType: 'outro',
-                actLabel: 'Hồi 4: CTA Cuối',
-                sourceIdx: -1,
-                start: 0,
-                end: 3.0,
-                muteAudio: false,
-                enabled: true,
-                note: `Dùng clip Outro riêng (${customOutroFile.name})`
-              });
-            }
-            appendLog('AI đã hoàn tất biên tập kịch bản chéo từ lời thoại các video.');
-          }
-        }
-
-        if (storyboardSlots.length === 0) {
-          if (mashupMode === 'anchor_visual') {
-            const anchor = sourcePool[0];
-            const anchorPhrases = anchor.phrases;
-            const visualPool = sourcePool.slice(1);
-
-            anchorPhrases.forEach((ph, pIdx) => {
-              const isFirst = pIdx === 0;
-              const isLast = pIdx === anchorPhrases.length - 1;
-              const useVisualOverlay = !isFirst && !isLast && visualPool.length > 0 && (pIdx % 2 === 1);
-
-              if (useVisualOverlay) {
-                const vSrc = visualPool[(pIdx - 1) % visualPool.length];
-                const seg = pickBodyPhrase(vSrc.phrases, vSrc.duration, true, 0.45);
-                const targetDur = Math.min(ph.end - ph.start, seg.end - seg.start);
-                storyboardSlots.push({
-                  id: `slot_${Date.now()}_${pIdx}`,
-                  actType: 'proof',
-                  actLabel: 'Minh họa',
-                  sourceIdx: vSrc.index,
-                  start: seg.start,
-                  end: Number((seg.start + targetDur).toFixed(2)),
-                  muteAudio: true,
-                  enabled: true,
-                  note: `Lấy hình đẹp từ Video #${vSrc.index + 1} (giữ nhịp lời Video #1)`
-                });
-              } else {
-                storyboardSlots.push({
-                  id: `slot_${Date.now()}_${pIdx}`,
-                  actType: isFirst ? 'hook' : (isLast ? 'outro' : 'intro'),
-                  actLabel: isFirst ? 'Hồi 1: Hook' : (isLast ? 'Hồi 4: Chốt' : 'Hồi 2: Dẫn chính'),
-                  sourceIdx: 0,
-                  start: ph.start,
-                  end: ph.end,
-                  muteAudio: false,
-                  enabled: true,
-                  note: isFirst ? 'Mở đầu thu hút từ Video chính' : (isLast ? 'Kết thúc từ Video chính' : 'Mạch dẫn chính Video #1')
-                });
-              }
-            });
-          } else {
-            const hookSrc = sourcePool.find(s => s.userRole === 'hook_intro') || sourcePool[0];
-            const outroSrc = sourcePool.find(s => s.userRole === 'proof_outro') || sourcePool[sourcePool.length - 1];
-
-            const firstPhrase = hookSrc.phrases[0] || { start: 0, end: Math.min(3.6, hookSrc.duration) };
-            const hookEnd = Number(Math.min(firstPhrase.end, firstPhrase.start + 3.8).toFixed(2));
+        if (files.length === 1) {
+          storyboardSlots.push({
+            id: 'slot_single_main',
+            actType: 'intro',
+            actLabel: 'Video Chính',
+            sourceIdx: 0,
+            start: 0,
+            end: Number(sourcePool[0].duration.toFixed(2)),
+            muteAudio: false,
+            enabled: true,
+            note: 'Giữ nguyên trọn vẹn mạch chính'
+          });
+          if (customOutroFile) {
             storyboardSlots.push({
-              id: 'slot_hook',
-              actType: 'hook',
-              actLabel: 'Hồi 1: Hook',
-              sourceIdx: hookSrc.index,
-              start: firstPhrase.start,
-              end: Math.max(1.5, hookEnd),
+              id: 'slot_outro_custom',
+              actType: 'outro',
+              actLabel: 'Hồi 4: CTA Cuối',
+              sourceIdx: -1,
+              start: 0,
+              end: 3.0,
               muteAudio: false,
               enabled: true,
-              note: 'Câu mở đầu gây chú ý duy nhất'
+              note: `Nối clip Outro riêng (${customOutroFile.name})`
             });
+          }
+        } else if (mashupMode === 'anchor_visual') {
+          const anchor = sourcePool[0];
+          const visualPool = sourcePool.slice(1);
 
-            if (hookSrc.phrases.length >= 2) {
-              const p2 = hookSrc.phrases[1];
-              storyboardSlots.push({
-                id: 'slot_intro',
-                actType: 'intro',
-                actLabel: 'Hồi 2: Dẫn nhập',
-                sourceIdx: hookSrc.index,
-                start: p2.start,
-                end: Number(Math.min(p2.end, p2.start + 5.2).toFixed(2)),
-                muteAudio: false,
-                enabled: true,
-                note: 'Đặt vấn đề / Giới thiệu giải pháp'
-              });
-            }
+          anchor.phrases.forEach((ph, pIdx) => {
+            const isFirst = pIdx === 0;
+            const isLast = pIdx === anchor.phrases.length - 1;
+            const useVisualOverlay = !isFirst && !isLast && visualPool.length > 0 && (pIdx % 2 === 1);
 
-            const middleSources = sourcePool.filter(s => s.index !== hookSrc.index);
-            middleSources.forEach((src, mIdx) => {
-              const seg = pickBodyPhrase(src.phrases, src.duration, stripMiddleLogos, 0.42);
+            if (useVisualOverlay) {
+              const vSrc = visualPool[(pIdx - 1) % visualPool.length];
+              const seg = pickFullSentencePhrase(vSrc.phrases, vSrc.duration, true, 0.45);
+              const targetDur = Math.min(ph.end - ph.start, seg.end - seg.start);
               storyboardSlots.push({
-                id: `slot_proof_${src.index}`,
+                id: `slot_${Date.now()}_${pIdx}`,
                 actType: 'proof',
-                actLabel: `Hồi 3: Bằng chứng ${mIdx + 1}`,
-                sourceIdx: src.index,
+                actLabel: 'Minh họa',
+                sourceIdx: vSrc.index,
                 start: seg.start,
-                end: seg.end,
-                muteAudio: false,
+                end: Number((seg.start + targetDur).toFixed(2)),
+                muteAudio: true,
                 enabled: true,
-                note: `Câu đắt giá trích từ Video #${src.index + 1} (đã gọt logo đầu/cuối)`
-              });
-            });
-
-            if (customOutroFile) {
-              storyboardSlots.push({
-                id: 'slot_outro_custom',
-                actType: 'outro',
-                actLabel: 'Hồi 4: CTA Cuối',
-                sourceIdx: -1,
-                start: 0,
-                end: 3.0,
-                muteAudio: false,
-                enabled: true,
-                note: `Dùng clip Outro riêng (${customOutroFile.name})`
+                note: `Lấy hình từ Video #${vSrc.index + 1}`
               });
             } else {
-              const lastPhrase = outroSrc.phrases[outroSrc.phrases.length - 1];
-              const outStart = lastPhrase && (outroSrc.duration - lastPhrase.start) <= 4.5
-                ? lastPhrase.start
-                : Math.max(0, outroSrc.duration - 3.0);
               storyboardSlots.push({
-                id: 'slot_outro',
-                actType: 'outro',
-                actLabel: 'Hồi 4: CTA Cuối',
-                sourceIdx: outroSrc.index,
-                start: Number(outStart.toFixed(2)),
-                end: Number(outroSrc.duration.toFixed(2)),
+                id: `slot_${Date.now()}_${pIdx}`,
+                actType: isFirst ? 'hook' : (isLast ? 'outro' : 'intro'),
+                actLabel: isFirst ? 'Hồi 1: Hook' : (isLast ? 'Hồi 4: Chốt' : 'Hồi 2: Dẫn chính'),
+                sourceIdx: 0,
+                start: ph.start,
+                end: ph.end,
                 muteAudio: false,
                 enabled: true,
-                note: `Đoạn kết & Logo duy nhất từ Video #${outroSrc.index + 1}`
+                note: 'Mạch dẫn chính Video #1'
               });
             }
+          });
+        } else {
+          const hookSrc = sourcePool.find(s => s.userRole === 'hook_intro') || sourcePool[0];
+          const outroSrc = sourcePool.find(s => s.userRole === 'proof_outro') || sourcePool[sourcePool.length - 1];
+
+          const firstPhrase = hookSrc.phrases[0] || { start: 0, end: Math.min(5.0, hookSrc.duration) };
+          storyboardSlots.push({
+            id: 'slot_hook',
+            actType: 'hook',
+            actLabel: 'Hồi 1: Hook',
+            sourceIdx: hookSrc.index,
+            start: firstPhrase.start,
+            end: firstPhrase.end,
+            muteAudio: false,
+            enabled: true,
+            note: 'Giữ trọn câu mở đầu gây chú ý'
+          });
+
+          if (hookSrc.phrases.length >= 2) {
+            const p2 = hookSrc.phrases[1];
+            storyboardSlots.push({
+              id: 'slot_intro',
+              actType: 'intro',
+              actLabel: 'Hồi 2: Dẫn nhập',
+              sourceIdx: hookSrc.index,
+              start: p2.start,
+              end: p2.end,
+              muteAudio: false,
+              enabled: true,
+              note: 'Giữ trọn câu đặt vấn đề / giải pháp'
+            });
+          }
+
+          const middleSources = sourcePool.filter(s => s.index !== hookSrc.index);
+          middleSources.forEach((src, mIdx) => {
+            const seg = pickFullSentencePhrase(src.phrases, src.duration, stripMiddleLogos, 0.42);
+            storyboardSlots.push({
+              id: `slot_proof_${src.index}`,
+              actType: 'proof',
+              actLabel: `Hồi 3: Bằng chứng ${mIdx + 1}`,
+              sourceIdx: src.index,
+              start: seg.start,
+              end: seg.end,
+              muteAudio: false,
+              enabled: true,
+              note: `Câu hoàn chỉnh trích từ Video #${src.index + 1}`
+            });
+          });
+
+          if (customOutroFile) {
+            storyboardSlots.push({
+              id: 'slot_outro_custom',
+              actType: 'outro',
+              actLabel: 'Hồi 4: CTA Cuối',
+              sourceIdx: -1,
+              start: 0,
+              end: 3.0,
+              muteAudio: false,
+              enabled: true,
+              note: `Dùng clip Outro riêng (${customOutroFile.name})`
+            });
+          } else {
+            const lastPhrase = outroSrc.phrases[outroSrc.phrases.length - 1];
+            const outStart = lastPhrase && (outroSrc.duration - lastPhrase.start) <= 5.5
+              ? lastPhrase.start
+              : Math.max(0, outroSrc.duration - 3.2);
+            storyboardSlots.push({
+              id: 'slot_outro',
+              actType: 'outro',
+              actLabel: 'Hồi 4: CTA Cuối',
+              sourceIdx: outroSrc.index,
+              start: Number(outStart.toFixed(2)),
+              end: Number(outroSrc.duration.toFixed(2)),
+              muteAudio: false,
+              enabled: true,
+              note: `Đoạn kết trọn vẹn từ Video #${outroSrc.index + 1}`
+            });
           }
         }
 
+        // Tự động xếp lịch ảnh & video minh họa phù hợp
+        generateSmartOverlayPlan();
+
         renderStoryboardUI();
-        document.getElementById('jsonOutput').textContent = JSON.stringify(storyboardSlots, null, 2);
-        setProgress(100, `Đã lập xong Bố cục 4 Hồi (${storyboardSlots.length} phân cảnh). Bấm "▶ Phát thử Bố cục" để xem ngay!`);
+        renderOverlayListUI();
+        document.getElementById('jsonOutput').textContent = JSON.stringify({ storyboardSlots, overlayPlan }, null, 2);
+        setProgress(100, `Đã lập xong bố cục (${storyboardSlots.length} phần chính + ${overlayPlan.length} ảnh/video minh họa). Bấm "▶ Phát thử Bố cục" để xem ngay!`);
       } catch (err) {
         const msg = formatError(err);
-        setProgress(0, 'Lỗi phân tích: ' + msg);
+        setProgress(0, 'Lỗi lập bố cục: ' + msg);
         appendLog('LỖI: ' + msg);
       } finally {
         planBtn.disabled = false;
@@ -1300,22 +1696,95 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
       return outName;
     }
 
-    function getPresetFilter(preset, unifyColor) {
-      if (!unifyColor) return '';
-      if (preset === 'fast_social') {
-        return 'eq=contrast=1.07:brightness=0.02:saturation=1.18,unsharp=5:5:0.6:5:5:0.0';
+    // Tự động chỉnh sửa ảnh tĩnh (thêm Ken Burns Zoom mượt) hoặc video ngoài luồng (cắt đoạn đẹp, chỉnh khung, đồng bộ màu)
+    async function prepareAutoEditedOverlayClip(ovSlot, mediaItem, targetW, targetH, colorFilter, outClipName) {
+      const isPip = ovSlot.displayMode === 'pip_card';
+      const boxW = isPip ? Math.floor((targetW * 0.72) / 2) * 2 : targetW;
+      const boxH = isPip ? Math.floor((targetH * 0.34) / 2) * 2 : targetH;
+      const dur = Math.max(0.8, ovSlot.duration);
+
+      if (mediaItem.isImage) {
+        const extMatch = mediaItem.name.match(/\.[a-zA-Z0-9]+$/);
+        const imgVirtual = 'ov_src_img' + (extMatch ? extMatch[0].toLowerCase() : '.jpg');
+        await writeBrowserFile(mediaItem.file, imgVirtual);
+
+        const preW = Math.floor((boxW * 1.14) / 2) * 2;
+        const preH = Math.floor((boxH * 1.14) / 2) * 2;
+        const totalFrames = Math.max(30, Math.round(dur * 30));
+
+        const vfParts = [
+          `scale=${preW}:${preH}:force_original_aspect_ratio=increase`,
+          `crop=${preW}:${preH}`,
+          `zoompan=z='min(zoom+0.0012,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=${boxW}x${boxH}:fps=30`
+        ];
+        if (colorFilter) vfParts.push(colorFilter);
+        if (isPip) vfParts.push('pad=w=iw+8:h=ih+8:x=4:y=4:color=0xfe2c55');
+        vfParts.push('format=yuv420p');
+
+        await execFFmpegChecked([
+          '-y', '-threads', '1',
+          '-i', imgVirtual,
+          '-f', 'lavfi', '-t', dur.toFixed(3), '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000',
+          '-vf', vfParts.join(','),
+          '-t', dur.toFixed(3),
+          ...LOW_MEM_X264, ...LOW_MEM_AAC,
+          '-map', '0:v:0', '-map', '1:a:0',
+          outClipName
+        ], `Tạo chuyển động ảnh (${mediaItem.name})`);
+
+        await safeDelete(imgVirtual);
+      } else {
+        const vidVirtual = 'ov_src_vid.mp4';
+        await writeBrowserFile(mediaItem.file, vidVirtual);
+        const info = await probeMedia(vidVirtual);
+        // Tự động bỏ qua 1.2s đầu (thường bị rung máy/logo) nếu video ngoài luồng đủ dài
+        const startOffset = info.duration > dur + 1.8 ? Math.min(1.5, (info.duration - dur) * 0.35) : 0;
+
+        const vfParts = isPip
+          ? [
+              `scale=${boxW}:${boxH}:force_original_aspect_ratio=increase`,
+              `crop=${boxW}:${boxH}`,
+              'fps=30'
+            ]
+          : [
+              'split=2[bg][fg]',
+              `[bg]scale=${boxW}:${boxH}:force_original_aspect_ratio=increase,crop=${boxW}:${boxH},boxblur=16:3[bg_blur]`,
+              `[fg]scale=${boxW}:${boxH}:force_original_aspect_ratio=decrease[fg_fit]`,
+              '[bg_blur][fg_fit]overlay=(W-w)/2:(H-h)/2',
+              'fps=30'
+            ];
+
+        if (colorFilter) vfParts.push(colorFilter);
+        if (isPip) vfParts.push('pad=w=iw+8:h=ih+8:x=4:y=4:color=0xfe2c55');
+        vfParts.push('format=yuv420p');
+
+        await execFFmpegChecked([
+          '-y', '-threads', '1',
+          '-stream_loop', '-1', '-ss', startOffset.toFixed(3), '-i', vidVirtual,
+          '-f', 'lavfi', '-t', dur.toFixed(3), '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000',
+          '-vf', vfParts.join(','),
+          '-t', dur.toFixed(3),
+          ...LOW_MEM_X264, ...LOW_MEM_AAC,
+          '-map', '0:v:0', '-map', '1:a:0',
+          outClipName
+        ], `Chỉnh sửa video minh họa (${mediaItem.name})`);
+
+        await safeDelete(vidVirtual);
       }
-      if (preset === 'clean_consult') {
-        return 'eq=contrast=1.05:brightness=0.01:saturation=1.10,colorbalance=rs=0.02:bs=-0.02,unsharp=5:5:0.65:5:5:0.0';
-      }
-      return 'eq=contrast=1.06:brightness=0.01:saturation=1.14,unsharp=5:5:0.55:5:5:0.0';
+
+      return {
+        file: outClipName,
+        startTime: ovSlot.startTime,
+        duration: dur,
+        isPip
+      };
     }
 
-    async function renderMashupVideo() {
+    async function renderFinalVideoWithOverlays() {
       stopInstantPreview();
 
       if (storyboardSlots.length === 0) {
-        await buildStoryboardBlueprint();
+        await buildFullStoryboard();
         if (storyboardSlots.length === 0) return;
       }
 
@@ -1331,9 +1800,7 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
 
       const [targetW, targetH] = document.getElementById('resSelect').value.split('x').map(Number);
       const fitMode = document.getElementById('fitModeSelect').value;
-      const transitionType = document.getElementById('transitionSelect').value;
-      const preset = document.getElementById('stylePresetSelect').value;
-      const speedMult = preset === 'fast_social' ? 1.05 : 1.02;
+      const speedMult = parseFloat(document.getElementById('speedSelect').value) || 1.0;
 
       const unifyAudio = document.getElementById('unifyAudioToggle').checked;
       const unifyColor = document.getElementById('unifyColorToggle').checked;
@@ -1342,23 +1809,25 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
       const bgmFile = document.getElementById('bgmInput').files[0] || null;
       const customOutroFile = document.getElementById('outroInput').files[0] || null;
 
-      const colorFilter = getPresetFilter(preset, unifyColor);
+      const colorFilter = unifyColor
+        ? 'eq=contrast=1.05:brightness=0.01:saturation=1.12,unsharp=5:5:0.5:5:5:0.0'
+        : '';
 
       try {
         await ensureFFmpeg();
 
-        // Dọn dẹp tệp cũ nếu có từ lần chạy trước
         await safeDelete('stitched.mp4');
+        await safeDelete('with_overlays.mp4');
         await safeDelete('final_mashup.mp4');
         await safeDelete('bgm_ready.wav');
         await safeDelete('m_title.png');
 
         const extractedFiles = [];
 
-        // 1. Trích xuất cuốn chiếu từng phân cảnh theo đúng Bố cục 4 Hồi
+        // 1. Trích xuất & đồng bộ từng phần của video chính
         for (let i = 0; i < activeSlots.length; i++) {
           const slot = activeSlots[i];
-          setProgress(10 + Math.round((i / activeSlots.length) * 58), `Đang xử lý cảnh ${i + 1}/${activeSlots.length} (${slot.actLabel})...`);
+          setProgress(8 + Math.round((i / activeSlots.length) * 42), `Bước 1/4: Xử lý mạch chính ${i + 1}/${activeSlots.length} (${slot.actLabel})...`);
 
           const rawIn = `slot_raw_${i}.mp4`;
           const outSlot = `slot_ready_${i}.mp4`;
@@ -1372,27 +1841,28 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
           const info = await probeMedia(rawIn);
           const safeStart = Math.max(0, Math.min(slot.start, Math.max(0, info.duration - 0.5)));
           const safeDur = Math.max(0.5, Math.min(slot.end - safeStart, info.duration - safeStart));
+          const addBreathPause = (i < activeSlots.length - 1 && slot.actType !== 'outro' && activeSlots.length > 1);
+          const breathSec = addBreathPause ? 0.14 : 0.0;
+          const effectiveSpeed = slot.actType === 'outro' ? 1.0 : speedMult;
+          const outDur = (safeDur / effectiveSpeed) + breathSec;
 
-          let vfParts = [];
-          if (fitMode === 'blur_bg') {
-            vfParts = [
-              'split=2[bg][fg]',
-              `[bg]scale=${targetW}:${targetH}:force_original_aspect_ratio=increase,crop=${targetW}:${targetH},boxblur=16:3[bg_blur]`,
-              `[fg]scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease[fg_fit]`,
-              '[bg_blur][fg_fit]overlay=(W-w)/2:(H-h)/2',
-              'fps=30'
-            ];
-          } else {
-            vfParts = [
-              `scale=${targetW}:${targetH}:force_original_aspect_ratio=increase`,
-              `crop=${targetW}:${targetH}`,
-              'fps=30'
-            ];
-          }
-          if (speedMult !== 1.0 && slot.actType !== 'outro') {
-            vfParts.push(`setpts=PTS/${speedMult.toFixed(2)}`);
-          }
+          let vfParts = fitMode === 'blur_bg'
+            ? [
+                'split=2[bg][fg]',
+                `[bg]scale=${targetW}:${targetH}:force_original_aspect_ratio=increase,crop=${targetW}:${targetH},boxblur=16:3[bg_blur]`,
+                `[fg]scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease[fg_fit]`,
+                '[bg_blur][fg_fit]overlay=(W-w)/2:(H-h)/2',
+                'fps=30'
+              ]
+            : [
+                `scale=${targetW}:${targetH}:force_original_aspect_ratio=increase`,
+                `crop=${targetW}:${targetH}`,
+                'fps=30'
+              ];
+
+          if (effectiveSpeed !== 1.0) vfParts.push(`setpts=PTS/${effectiveSpeed.toFixed(2)}`);
           if (colorFilter) vfParts.push(colorFilter);
+          if (breathSec > 0) vfParts.push(`tpad=stop_mode=clone:stop_duration=${breathSec.toFixed(2)}`);
           vfParts.push('format=yuv420p');
 
           const cmd = ['-y', '-threads', '1', '-ss', safeStart.toFixed(3), '-t', safeDur.toFixed(3), '-i', rawIn];
@@ -1404,72 +1874,101 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
           if (slot.muteAudio) {
             afParts.push('volume=0');
           } else {
-            if (speedMult !== 1.0 && slot.actType !== 'outro') afParts.push(`atempo=${speedMult.toFixed(2)}`);
+            if (effectiveSpeed !== 1.0) afParts.push(`atempo=${effectiveSpeed.toFixed(2)}`);
             if (unifyAudio) afParts.push('highpass=f=85,dynaudnorm=f=150:g=15:p=0.9');
+            afParts.push('afade=t=in:st=0:d=0.03');
           }
+          if (breathSec > 0) afParts.push(`apad=pad_dur=${breathSec.toFixed(2)}`);
           afParts.push('aformat=sample_rates=48000:channel_layouts=stereo');
 
-          cmd.push('-vf', vfParts.join(','), '-af', afParts.join(','), ...LOW_MEM_X264, ...LOW_MEM_AAC);
+          cmd.push('-vf', vfParts.join(','), '-af', afParts.join(','), '-t', outDur.toFixed(3), ...LOW_MEM_X264, ...LOW_MEM_AAC);
           if (!info.hasAudio) {
-            cmd.push('-map', '0:v:0', '-map', '1:a:0', '-shortest');
+            cmd.push('-map', '0:v:0', '-map', '1:a:0');
           } else {
             cmd.push('-map', '0:v:0', '-map', '0:a:0');
           }
           cmd.push(outSlot);
 
-          await execFFmpegChecked(cmd, `Trích cảnh ${i + 1}`);
+          await execFFmpegChecked(cmd, `Trích mạch chính ${i + 1}`);
           await safeDelete(rawIn);
 
           const readyInfo = await probeMedia(outSlot);
-          extractedFiles.push({
-            file: outSlot,
-            duration: readyInfo.duration,
-            actType: slot.actType
-          });
-          appendLog(`Xong cảnh ${i + 1}: ${slot.actLabel} (${readyInfo.duration.toFixed(2)}s)`);
+          extractedFiles.push({ file: outSlot, duration: readyInfo.duration, actType: slot.actType });
         }
 
-        // 2. Ghép nối tất cả các Hồi bằng chuyển cảnh mượt
-        setProgress(74, 'Đang kết hợp các Hồi theo Bố cục 4 Hồi...');
+        // 2. Nối các phần của mạch chính
+        setProgress(54, 'Bước 2/4: Ghép nối khung xương sống video chính...');
         if (extractedFiles.length === 1) {
           const single = await ffmpeg.readFile(extractedFiles[0].file);
           await ffmpeg.writeFile('stitched.mp4', single);
         } else {
           const cCmd = ['-y', '-threads', '1'];
-          extractedFiles.forEach(ef => cCmd.push('-i', ef.file));
-
-          if (transitionType === 'none') {
-            const tags = extractedFiles.map((_, idx) => `[${idx}:v][${idx}:a]`).join('');
-            cCmd.push('-filter_complex', `${tags}concat=n=${extractedFiles.length}:v=1:a=1[v_cat][a_cat]`);
-          } else {
-            const fLines = [];
-            let curV = '[0:v]';
-            let curA = '[0:a]';
-            let accDur = extractedFiles[0].duration;
-
-            for (let idx = 1; idx < extractedFiles.length; idx++) {
-              const td = Math.min(0.22, accDur * 0.25, extractedFiles[idx].duration * 0.25);
-              const off = Math.max(0.1, accDur - td);
-              const vNext = idx === extractedFiles.length - 1 ? '[v_cat]' : `[vx${idx}]`;
-              const aNext = idx === extractedFiles.length - 1 ? '[a_cat]' : `[ax${idx}]`;
-              fLines.push(`${curV}[${idx}:v]xfade=transition=${transitionType}:duration=${td.toFixed(3)}:offset=${off.toFixed(3)}${vNext}`);
-              fLines.push(`${curA}[${idx}:a]acrossfade=d=${td.toFixed(3)}:c1=tri:c2=tri${aNext}`);
-              curV = vNext;
-              curA = aNext;
-              accDur = off + extractedFiles[idx].duration;
-            }
-            cCmd.push('-filter_complex', fLines.join(';'));
-          }
-
-          cCmd.push('-map', '[v_cat]', '-map', '[a_cat]', ...LOW_MEM_X264, ...LOW_MEM_AAC, 'stitched.mp4');
-          await execFFmpegChecked(cCmd, 'Ghép nối 4 Hồi');
+          const tags = [];
+          extractedFiles.forEach((ef, idx) => {
+            cCmd.push('-i', ef.file);
+            tags.push(`[${idx}:v][${idx}:a]`);
+          });
+          cCmd.push(
+            '-filter_complex', `${tags.join('')}concat=n=${extractedFiles.length}:v=1:a=1[v_cat][a_cat]`,
+            '-map', '[v_cat]', '-map', '[a_cat]',
+            ...LOW_MEM_X264, ...LOW_MEM_AAC,
+            'stitched.mp4'
+          );
+          await execFFmpegChecked(cCmd, 'Ghép nối mạch chính');
         }
-
         for (const ef of extractedFiles) await safeDelete(ef.file);
 
-        // 3. Trộn nhạc nền + Tiêu đề Hook + Thanh tiến trình (Đã sửa nhãn map 0:v / 0:a)
-        setProgress(88, 'Đang trộn nhạc nền & hoàn thiện hiển thị...');
+        // 3. Tự động chỉnh sửa & ghép đè các lớp Ảnh / Video minh họa
+        const activeOverlays = overlayPlan.filter(ov => ov.enabled && extraMediaPool[ov.mediaIdx]).slice(0, 6);
         const stitchedDur = Math.max(1, (await probeMedia('stitched.mp4')).duration);
+
+        if (activeOverlays.length === 0) {
+          const sBytes = await ffmpeg.readFile('stitched.mp4');
+          await ffmpeg.writeFile('with_overlays.mp4', sBytes);
+        } else {
+          const preparedOvs = [];
+          for (let k = 0; k < activeOverlays.length; k++) {
+            const ov = activeOverlays[k];
+            const mItem = extraMediaPool[ov.mediaIdx];
+            setProgress(62 + Math.round((k / activeOverlays.length) * 18), `Bước 3/4: Tự động chỉnh sửa minh họa ${k + 1}/${activeOverlays.length} (${mItem.name})...`);
+            const readyOv = await prepareAutoEditedOverlayClip(ov, mItem, targetW, targetH, colorFilter, `ov_ready_${k}.mp4`);
+            preparedOvs.push(readyOv);
+          }
+
+          setProgress(81, 'Bước 3/4: Ghép các lớp ảnh/video minh họa vào đúng mốc thời gian...');
+          const ovCmd = ['-y', '-threads', '1', '-i', 'stitched.mp4'];
+          preparedOvs.forEach(p => ovCmd.push('-i', p.file));
+
+          const ovFilters = [];
+          let curV = '[0:v]';
+          const pipY = Math.round(targetH * 0.155);
+
+          preparedOvs.forEach((p, k) => {
+            const inIdx = k + 1;
+            const st = p.startTime.toFixed(3);
+            const en = (p.startTime + p.duration).toFixed(3);
+            const dur = p.duration.toFixed(3);
+            const posExpr = p.isPip ? `(W-w)/2:${pipY}` : '0:0';
+
+            ovFilters.push(`[${inIdx}:v]trim=0:${dur},setpts=PTS-STARTPTS+${st}/TB[ovv${k}]`);
+            ovFilters.push(`${curV}[ovv${k}]overlay=${posExpr}:enable='between(t,${st},${en})':eof_action=pass[vstep${k}]`);
+            curV = `[vstep${k}]`;
+          });
+
+          ovCmd.push(
+            '-filter_complex', ovFilters.join(';'),
+            '-map', curV, '-map', '0:a',
+            ...LOW_MEM_X264, '-c:a', 'copy',
+            'with_overlays.mp4'
+          );
+          await execFFmpegChecked(ovCmd, 'Ghép lớp minh họa');
+
+          for (const p of preparedOvs) await safeDelete(p.file);
+        }
+        await safeDelete('stitched.mp4');
+
+        // 4. Trộn nhạc nền + Tiêu đề Hook + Thanh tiến trình
+        setProgress(90, 'Bước 4/4: Trộn nhạc nền & hoàn thiện hiển thị...');
         const lastSlot = extractedFiles[extractedFiles.length - 1];
         const mainBodyEnd = lastSlot && lastSlot.actType === 'outro'
           ? Math.max(1, stitchedDur - lastSlot.duration)
@@ -1479,10 +1978,10 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
         let hasBgm = Boolean(bgmFile);
 
         if (!hasTitle && !hasBgm && !bottomBar) {
-          const rawFinal = await ffmpeg.readFile('stitched.mp4');
+          const rawFinal = await ffmpeg.readFile('with_overlays.mp4');
           await ffmpeg.writeFile('final_mashup.mp4', rawFinal);
         } else {
-          const finCmd = ['-y', '-threads', '1', '-i', 'stitched.mp4'];
+          const finCmd = ['-y', '-threads', '1', '-i', 'with_overlays.mp4'];
           let inIdx = 1;
           let bgmIdx = null;
           let titleIdx = null;
@@ -1490,12 +1989,11 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
 
           if (hasBgm) {
             try {
-              appendLog('Đang chuẩn hóa nhạc nền bằng Web Audio API...');
               await buildExactLengthBgmWav(bgmFile, stitchedDur, 'bgm_ready.wav');
               finCmd.push('-i', 'bgm_ready.wav');
               bgmIdx = inIdx++;
             } catch (bgmErr) {
-              appendLog('Cảnh báo: Không giải mã được tệp nhạc nền (' + formatError(bgmErr) + '), sẽ xuất video giữ nguyên giọng nói.');
+              appendLog('Cảnh báo nhạc nền: ' + formatError(bgmErr));
               hasBgm = false;
             }
           }
@@ -1510,7 +2008,7 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
           }
 
           if (!hasTitle && !hasBgm && !bottomBar) {
-            const rawFinal = await ffmpeg.readFile('stitched.mp4');
+            const rawFinal = await ffmpeg.readFile('with_overlays.mp4');
             await ffmpeg.writeFile('final_mashup.mp4', rawFinal);
           } else {
             const fFilters = [];
@@ -1529,7 +2027,7 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
               vMap = '[vb]';
             }
             if (hasBgm) {
-              fFilters.push(`[${bgmIdx}:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=0.22[bgm_low]`);
+              fFilters.push(`[${bgmIdx}:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=0.20[bgm_low]`);
               if (unifyAudio) {
                 fFilters.push('[0:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,asplit=2[v_main][v_sc]');
                 fFilters.push('[bgm_low][v_sc]sidechaincompress=threshold=0.03:ratio=5:attack=40:release=320[bgm_duck]');
@@ -1549,14 +2047,14 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
               ...(hasBgm ? LOW_MEM_AAC : ['-c:a', 'copy']),
               'final_mashup.mp4'
             );
-            await execFFmpegChecked(finCmd, 'Trộn nhạc nền & hiển thị');
+            await execFFmpegChecked(finCmd, 'Hoàn thiện âm thanh & hiển thị');
           }
 
           if (hasBgm) await safeDelete('bgm_ready.wav');
           if (hasTitle) await safeDelete('m_title.png');
         }
 
-        await safeDelete('stitched.mp4');
+        await safeDelete('with_overlays.mp4');
 
         const outData = await ffmpeg.readFile('final_mashup.mp4');
         await safeDelete('final_mashup.mp4');
@@ -1577,28 +2075,32 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
 
         const dlLink = document.getElementById('downloadVideo');
         dlLink.href = videoUrl;
-        dlLink.download = `mashup_4act_${targetW}x${targetH}_${Date.now()}.mp4`;
+        dlLink.download = `auto_edit_broll_${targetW}x${targetH}_${Date.now()}.mp4`;
         document.getElementById('actionBtns').style.display = 'grid';
 
         latestOutputJson = {
-          mashup_mode: document.getElementById('mashupModeSelect').value,
           output_resolution: `${targetW}x${targetH}`,
           total_duration_sec: Number(stitchedDur.toFixed(2)),
-          storyboard_applied: activeSlots.map(s => ({
+          main_storyboard: activeSlots.map(s => ({
             act: s.actLabel,
-            source_video: s.sourceIdx === -1 ? 'Custom Outro' : `Video #${s.sourceIdx + 1} (${sourcePool[s.sourceIdx].file.name})`,
-            trim_range: `${s.start}s -> ${s.end}s`,
-            audio: s.muteAudio ? 'Muted (Visual Only)' : 'Voice Kept'
+            source: s.sourceIdx === -1 ? 'Custom Outro' : `Video #${s.sourceIdx + 1} (${sourcePool[s.sourceIdx].file.name})`,
+            trim: `${s.start}s -> ${s.end}s`
+          })),
+          illustrative_overlays: activeOverlays.map(ov => ({
+            media: extraMediaPool[ov.mediaIdx].name,
+            type: extraMediaPool[ov.mediaIdx].isImage ? 'Image (Ken Burns Zoom)' : 'External Video (Auto-Trimmed & Muted)',
+            display_mode: ov.displayMode,
+            show_at: `${ov.startTime}s -> ${(ov.startTime + ov.duration).toFixed(2)}s`
           }))
         };
         document.getElementById('jsonOutput').textContent = JSON.stringify(latestOutputJson, null, 2);
 
-        setProgress(100, `Hoàn tất! Đã tổng hợp ${activeSlots.length} phân cảnh thành 1 video thống nhất (${stitchedDur.toFixed(1)}s).`);
-        appendLog('Xuất video tổng hợp thành công.');
+        setProgress(100, `Hoàn tất! Đã xuất video kèm ${activeOverlays.length} lớp ảnh/video minh họa (${stitchedDur.toFixed(1)}s).`);
+        appendLog('Xuất video hoàn chỉnh thành công.');
       } catch (err) {
         const msg = formatError(err);
         console.error(err);
-        setProgress(0, 'Lỗi kết hợp video: ' + msg);
+        setProgress(0, 'Lỗi xử lý: ' + msg);
         appendLog('LỖI: ' + msg);
       } finally {
         btn.disabled = false;
@@ -1606,12 +2108,12 @@ Trả về DUY NHẤT 1 JSON object không có markdown với cấu trúc:
     }
 
     function downloadBlueprintJson() {
-      const payload = latestOutputJson || storyboardSlots;
+      const payload = latestOutputJson || { storyboardSlots, overlayPlan };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'mashup_4act_blueprint.json';
+      a.download = 'auto_edit_blueprint.json';
       a.click();
       URL.revokeObjectURL(url);
     }
